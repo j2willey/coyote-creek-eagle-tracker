@@ -101,6 +101,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     stageActions.js       dashboard row actions per stage (dates recorded, row move, email, column filled when sent)
     proposalOutcome.js    Review outcome: initials (AB, CD → AB&CD), signed file name, Archive plan, dates, dashboard counts
     reminders.js          EBoR reminder (4.3.c): which boards are due, board list text
+    archiveFolders.js     Eagle Archive ↔ Scout folders: unit from folder / file names / document text, pairing (name, unit, EBoR year), report groups
     closing.js            Closed records: reasons, close / reopen plans, the _closed cell, "Close?" suggestions, January archive rows (no contact details), closures by reason
     nudges.js             hourly nudges (4.1.h, 6.2.b, 6.2.c), _stage_since, the digest's "Awaiting action" list
     settingsView.js       Admin → Settings: settings grouped with help
@@ -161,6 +162,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     notes.js              Life to Eagle Log
     triggers.js           installable edit/change triggers (Action column, notes, names, Intake Queue, cache clearing)
     folders.js            cutover: folder report + apply, mock folders
+    archiveFolderActions.js  Eagle Archive ↔ year folders: resumable scan, "Archive Folder Match" report, apply (link only)
     anonymizeStaging.js   Admin → Anonymize this STAGING sheet
     councilAppActions.js  hourly: file Council Formsite application emails into Scout folders; Council Applications tab
     councilVerifiedActions.js  hourly: file Council "Ready for EBOR" emails (Verified Application); Council Verified tab; OCR
@@ -214,6 +216,14 @@ inside functions (`test/gas-load.test.js` checks this and that every entry point
   (Unit | Under Review | … ; any mark in a column titled "Under Review" / "…restrict…" = under review), Unit Contacts,
   Key 3, Activity, Digest Log, Outbox, Unit Requests, Stats History (past years for the Stats page), Closed Archive (January archive of Closed records), `_Sessions` (hidden). The **Eagle Archive** tab (past years' Eagles) is not made by Setup / repair: it began as a copy of the tracking tab, and the January archive creates it from the tracking tab's header rows when it is missing. Setup / repair tabs adds missing tabs,
   columns, Settings keys and sections, and never deletes anything.
+- **Eagle Archive folder links** (2026-11-28; Admin → Archive folders: …; `lib/archiveFolders.js`, `archiveFolderActions.js`):
+  **match (report)** reads the Scout folders in the EBoR year folders (2020, 2021, …, up to the archive's newest year;
+  resumable, kept on the hidden `_Archive Folder Scan` tab; a folder name without a unit gets it from its files' names, then
+  from the text of its proposal / application PDF ≤ 2 MB) and writes the **Archive Folder Match** tab side by side: Matched
+  (exact name, same unit and year; ticked) · Likely · Ambiguous (all candidates listed, e.g. siblings) · Eagles with no
+  folder · folders with no archive row. "Archive ref" = the Record ID, or `#n` for rows from before the tool. Review, type
+  refs for the ones you resolve, tick, then **apply (link)**: `_folder_id` (added to the archive when missing) + a link on the
+  name. Never renames or moves a folder; already-linked rows are skipped. **rescan folders** forgets the scan.
 - **Schedule sheet** (separate file, Settings → `scheduleSheetId`): one row per session, hidden machine row with
   `date, day, time, scout_name, unit, reps, board_members, slot_type, location, address, duration_min, record_id,
   event_id, _key`. Rows are kept in date order.
