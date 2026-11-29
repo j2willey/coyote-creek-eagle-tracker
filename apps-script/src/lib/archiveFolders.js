@@ -147,6 +147,27 @@ var ArchiveFolders = (function () {
     return name === str(folderName) ? '' : name;
   }
 
+  /**
+   * Today's folder list against the saved scan (2026-11-28: renamed and deleted folders must show at once).
+   * cached: scan rows [id, year, name, unit, unitFrom, scanned]; fresh: [{id, year, name}] -> rows in fresh order. A folder
+   * keeps its saved unit only when its name and year folder are unchanged; deleted folders drop out; new / renamed ones
+   * are read again.
+   */
+  function mergeScan(cached, fresh) {
+    var old = {};
+    (cached || []).forEach(function (r) { old[String(r[0])] = r; });
+    return (fresh || []).map(function (f) {
+      var o = old[f.id];
+      return o && String(o[2]) === f.name && Number(o[1]) === Number(f.year) && o[5] === true
+        ? [f.id, Number(f.year), f.name, o[3], o[4], true] : [f.id, Number(f.year), f.name, '', '', false];
+    });
+  }
+
+  /** Report rows ticked for apply: Matched, and Likely unless the unit differs or the name is spelled differently. */
+  function preTick(x) {
+    return x.group === 'Matched' || (x.group === 'Likely' && !/unit differs|spelled differently/.test(x.note || ''));
+  }
+
   /** A typed date ("6/14/2021", "6/14/21", "2021-06-14") -> 'YYYY-MM-DD'; '' when not a date. */
   function textYmd(v) {
     var t = str(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t);
@@ -166,7 +187,7 @@ var ArchiveFolders = (function () {
   }
 
   return { GROUPS: GROUPS, unitFromName: unitFromName, unitFromText: unitFromText, docRank: docRank, parseFolder: parseFolder,
-    score: score, match: match, fixUnitName: fixUnitName, candidateText: candidateText, textYmd: textYmd, niceYmd: niceYmd };
+    score: score, match: match, mergeScan: mergeScan, preTick: preTick, fixUnitName: fixUnitName, candidateText: candidateText, textYmd: textYmd, niceYmd: niceYmd };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArchiveFolders;

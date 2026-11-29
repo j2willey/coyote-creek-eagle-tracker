@@ -231,9 +231,10 @@ inside functions (`test/gas-load.test.js` checks this and that every entry point
   turned off copying, shortcuts and Forms are listed, not copied. Resumable; never overwrites, renames, moves or deletes.
 - **Eagle Archive folder links** (2026-11-28; Admin → Archive folders: …; `lib/archiveFolders.js`, `archiveFolderActions.js`):
   **match (report)** reads the Scout folders in the EBoR year folders (2020, 2021, …, up to the archive's newest year;
-  resumable, kept on the hidden `_Archive Folder Scan` tab; a folder name without a unit gets it from its files' names, then
+  resumable, kept on the hidden `_Archive Folder Scan` tab, the folder list re-read every run so renamed and deleted folders
+  show at once; a folder name without a unit gets it from its files' names, then
   from the text of its proposal / application PDF ≤ 2 MB) and writes the **Archive Folder Match** tab side by side: Matched
-  (exact name, same unit and year; ticked) · Likely · Ambiguous (all candidates listed, e.g. siblings) · Eagles with no
+  (exact name, same unit and year; ticked) · Likely (ticked unless the unit or spelling differs) · Ambiguous (all candidates listed, e.g. siblings) · Eagles with no
   folder · folders with no archive row. "Archive ref" = the Record ID, or `#n` for rows from before the tool. Review, type
   refs for the ones you resolve, tick, then **apply (link)**: `_folder_id` (added to the archive when missing) + a link on the
   name. Never renames or moves a folder; already-linked rows are skipped. **rescan folders** forgets the scan.
