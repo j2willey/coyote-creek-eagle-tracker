@@ -43,5 +43,9 @@ describe('WorkbookSurvey (2026-11-29)', () => {
     expect(W.renameCheck(plan, { name: 'Other.pdf' }, []).reason).toMatch(/renamed since/);
     expect(W.renameCheck(plan, { name: 'Project Workbook.pdf', trashed: true }, []).ok).toBe(false);
     expect(W.renameCheck({ from: 'a', to: 'x/y.pdf' }, { name: 'a' }, []).ok).toBe(false);
+    const signed = 'Pat_Q-T999_ESSPP-ApprovedAndSignedBy-AB&CD.pdf', app = 'Pat_Q-T999-Application_Workbook.pdf';
+    expect(W.renameCheck({ from: signed, to: 'Pat_Q-T999_ESSPP-V2.pdf' }, { name: signed }, []).reason).toMatch(/tracker-made/);
+    expect(W.renameCheck({ from: app, to: 'Pat_Q-T999_Workbook-V1.pdf' }, { name: app }, []).ok).toBe(false);
+    expect(W.renameCheck({ from: 'Pat_Q-T999_ESSPP-V4.pdf', to: signed }, { name: 'Pat_Q-T999_ESSPP-V4.pdf' }, [])).toEqual({ ok: true });
   });
 });

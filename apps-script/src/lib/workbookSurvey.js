@@ -6,7 +6,8 @@
  *   csv         RFC 4180 text
  *   parseCsv    RFC 4180 text -> rows (the survey's results come back as CSV files)
  *   COLUMNS     the survey columns added to the tracking and Eagle Archive tabs (machine name, header)
- *   renameCheck whether one planned rename may go ahead, given the file as Drive has it now
+ *   renameCheck whether one planned rename may go ahead, given the file as Drive has it now (never away from a
+ *               tracker-made name; renaming back to one is allowed)
  */
 var WorkbookSurvey = (function () {
   var FOLDER = 'application/vnd.google-apps.folder';
@@ -82,6 +83,9 @@ var WorkbookSurvey = (function () {
     { name: 'survey_desc', label: 'Project description' }
   ];
 
+  /** Names the tracker itself gives and looks files up by (proposal review, EBoR paperwork, council application). */
+  var TRACKER_NAME = /ESSPP-ApprovedAndSignedBy-|-Application_[A-Za-z]|_(Signatures|Slides|Photo|Other)-V\d/i;
+
   /**
    * plan {from, to}: the rename the survey proposed. file {name, trashed}: the file now. taken: names already in its folder.
    * -> {ok: true} or {ok: false, reason}. Never a rename over a name in use, or of a file renamed since the survey.
@@ -92,6 +96,7 @@ var WorkbookSurvey = (function () {
     if (!file || file.trashed) return { ok: false, reason: 'file is gone or in the trash' };
     if (str(file.name) === to) return { ok: false, reason: 'already named ' + to };
     if (str(file.name) !== str(plan.from)) return { ok: false, reason: 'renamed since the survey (now "' + file.name + '")' };
+    if (TRACKER_NAME.test(str(file.name))) return { ok: false, reason: 'tracker-made name (signed copy or application file): left as is' };
     var lower = to.toLowerCase();
     if ((taken || []).some(function (n) { return str(n).toLowerCase() === lower; })) return { ok: false, reason: to + ' already exists in the folder' };
     return { ok: true };

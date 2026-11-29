@@ -126,12 +126,16 @@ function menuWorkbookSurveyImport() {
       var head = ['Rename?', 'Scout folder', 'Current name', 'New name', 'Kind', 'Proposal approved', 'Result', 'file_id'];
       if (sh) {
         var old = sh.getDataRange().getValues(), h = old[0];
-        old.slice(1).forEach(function (r) { var res = String(r[h.indexOf('Result')] || ''); if (/^renamed/.test(res)) done[r[h.indexOf('file_id')]] = r; });
+        // keyed by file and new name: a later plan may rename the same file again (e.g. back to a tracker-made name)
+        old.slice(1).forEach(function (r) {
+          var res = String(r[h.indexOf('Result')] || '');
+          if (/^renamed/.test(res)) done[r[h.indexOf('file_id')] + '|' + r[h.indexOf('New name')]] = r;
+        });
         sh.clear();
       } else sh = ss.insertSheet(SURVEY_RENAME_TAB);
-      var rows = renames.map(function (r) {
-        var d = done[r.file_id];
-        return d ? [false].concat(d.slice(1)) : [true, r.scout_folder, r.from, r.to, r.kind, r.approved, '', r.file_id];
+      var rows = Object.keys(done).map(function (k) { return [false].concat(done[k].slice(1)); });
+      renames.forEach(function (r) {
+        if (!done[r.file_id + '|' + r.to]) rows.push([true, r.scout_folder, r.from, r.to, r.kind, r.approved, '', r.file_id]);
       });
       sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#f3f3f3');
       if (rows.length) {
@@ -145,7 +149,7 @@ function menuWorkbookSurveyImport() {
       sh.hideColumns(head.length);
       sh.autoResizeColumns(2, head.length - 2);
       return 'Survey columns written on ' + t + ' tracking rows and ' + a + ' Eagle Archive rows. ' + rows.length +
-        ' proposed renames are on the "' + SURVEY_RENAME_TAB + '" tab (all checked). Nothing in Drive changed: untick any you don\'t want, then run "Workbook survey: apply checked renames".';
+        ' rows are on the "' + SURVEY_RENAME_TAB + '" tab (new renames checked; renames already done kept, unchecked). Nothing in Drive changed: untick any you don\'t want, then run "Workbook survey: apply checked renames".';
     });
     ui.alert(msg);
   } catch (e) { ui.alert(e.message); }
