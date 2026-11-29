@@ -1296,7 +1296,9 @@ committee members can sign in on the staging site; everything else they trigger 
 They are not kept after the Eagle Board of Review. **Admin → Letters of reference: find (report)** asks which EBoR year
 folders (default 2020-2025; e.g. 2026 in January), lists the shared drive once, and writes the **Letters of Reference** tab:
 every file under those year folders (any depth) whose name has **LOR** as a word of its own (`LOR_…`, `…_LOR`, not
-"Taylor") or **recommendation**, **reference** or **letter**; Delete? ticked, the file and the Scout folder linked.
+"Taylor") or **recommendation**, **reference** or **letter**; Delete? ticked, the file and the Scout folder linked. Matching
+subfolders ("Letters of Recommendation", "LORs") are listed too, with the files left in them, ticked only when empty; the trash
+step does files first and refuses a folder that still holds files.
 Untick the keepers (a project's references, other letters), then **move ticked to trash** (shared-drive trash keeps them
 30 days; logged on Activity).
 

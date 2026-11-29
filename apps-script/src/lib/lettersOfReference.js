@@ -4,7 +4,8 @@
  * project's references or other letters). Pure.
  *   match     "LOR" as a word of its own (LOR_..., ..._LOR, "LOR 2.pdf"; not "Taylor"), or recommendation, reference or
  *             letter anywhere in the name (plurals too)
- *   find      from a listing of the shared drive: matching files under the chosen year folders, any depth
+ *   find      from a listing of the shared drive: matching files under the chosen year folders, any depth, and
+ *             (2026-11-29) matching subfolders ("Letters of Recommendation", "LORs"), with how many files are left in them
  */
 var LettersOfReference = (function () {
   var FOLDER = 'application/vnd.google-apps.folder';
@@ -32,8 +33,9 @@ var LettersOfReference = (function () {
 
   /**
    * items: every item of the shared drive {id, name, mime, parent, modified}; rootId: the Scouts folder; ys: years.
-   * -> [{id, name, matched, year, scoutId, scoutName, path (subfolders below the Scout folder), modified}], by year,
-   * Scout folder, then name.
+   * -> [{id, name, kind ('file' | 'folder'), matched, year, scoutId, scoutName, path (subfolders below the Scout folder),
+   * modified, filesInside (folders: files still in it, any depth)}], by year, Scout folder, then name. A Scout folder
+   * itself is never listed, whatever its name.
    */
   function find(items, rootId, ys) {
     var byId = {};
@@ -42,16 +44,22 @@ var LettersOfReference = (function () {
     (items || []).forEach(function (x) {
       if (x.mime === FOLDER && x.parent === rootId && ys.indexOf(Number(str(x.name))) >= 0 && /^20\d\d$/.test(str(x.name))) yearFolder[x.id] = Number(x.name);
     });
-    var out = [];
-    (items || []).forEach(function (x) {
+    var out = [], inside = {};
+    (items || []).forEach(function (x) {                  // files under each folder, any depth
       if (x.mime === FOLDER) return;
+      var p = x.parent, seen = {};
+      while (p && byId[p] && !seen[p]) { seen[p] = true; inside[p] = (inside[p] || 0) + 1; p = byId[p].parent; }
+    });
+    (items || []).forEach(function (x) {
+      var isFolder = x.mime === FOLDER;
       var why = match(x.name);
       if (!why) return;
       var chain = [], p = x.parent, seen = {};            // folders from x up to the year folder
       while (p && byId[p] && !seen[p] && yearFolder[p] === undefined) { seen[p] = true; chain.unshift(byId[p]); p = byId[p].parent; }
       if (!p || yearFolder[p] === undefined) return;      // not under a chosen year folder
+      if (isFolder && !chain.length) return;              // a Scout folder itself
       var scout = chain[0] || null;
-      out.push({ id: x.id, name: str(x.name), matched: why, year: yearFolder[p], scoutId: scout ? scout.id : '', scoutName: scout ? str(scout.name) : '(in the year folder)',
+      out.push({ id: x.id, name: str(x.name), kind: isFolder ? 'folder' : 'file', filesInside: isFolder ? inside[x.id] || 0 : null, matched: why, year: yearFolder[p], scoutId: scout ? scout.id : '', scoutName: scout ? str(scout.name) : '(in the year folder)',
         path: chain.slice(1).map(function (f) { return str(f.name); }).join(' / '), modified: str(x.modified).slice(0, 10) });
     });
     return out.sort(function (a, b) {

@@ -37,8 +37,24 @@ describe('LettersOfReference (2026-11-29)', () => {
     const out = L.find(items, 'ROOT', [2021]);
     expect(out.map(x => [x.id, x.scoutName, x.path, x.matched])).toEqual([
       ['f6', '(in the year folder)', '', 'letter'],
+      ['S1a', 'Scout One - T999', '', 'letter'],                 // the "Letters" subfolder itself
       ['f1', 'Scout One - T999', 'Letters', 'LOR'],
       ['f3', 'Scout One - T999', '', 'reference, letter']]);
-    expect(out[1]).toMatchObject({ year: 2021, scoutId: 'S1', modified: '2021-05-01' });
+    expect(out[2]).toMatchObject({ year: 2021, scoutId: 'S1', modified: '2021-05-01', kind: 'file' });
+  });
+});
+
+describe('LettersOfReference: matching folders too (2026-11-29)', () => {
+  it('lists a "Letters of Recommendation" subfolder with the files left in it; never the Scout folder', () => {
+    const items = [
+      { id: 'Y22', name: '2022', mime: F, parent: 'ROOT' },
+      { id: 'S2', name: 'Scout Two Letter - T999', mime: F, parent: 'Y22' },
+      { id: 'L1', name: 'Letters of Recommendation', mime: F, parent: 'S2' },
+      { id: 'L2', name: 'LORs', mime: F, parent: 'S2' },
+      { id: 'g1', name: 'teacher.pdf', mime: 'application/pdf', parent: 'L1' }
+    ];
+    const out = L.find(items, 'ROOT', [2022]);
+    expect(out.map(x => [x.id, x.kind, x.filesInside, x.scoutName])).toEqual([
+      ['L1', 'folder', 1, 'Scout Two Letter - T999'], ['L2', 'folder', 0, 'Scout Two Letter - T999']]);
   });
 });
