@@ -75,8 +75,8 @@ function afScanSheet_() {
   return sh;
 }
 
-/** One pass of the scan. -> {done, folders, scanned, years} */
-function afScan_(maxYear) {
+/** One pass of the scan. known: unit labels the district has (a document's unit must be one). -> {done, folders, scanned, years} */
+function afScan_(maxYear, known) {
   var started = Date.now();
   var sh = afScanSheet_();
   var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, AF_SCAN_HEADERS.length).getValues() : [];
@@ -107,7 +107,7 @@ function afScan_(maxYear) {
           var docs = files.filter(function (x) { return ArchiveFolders.docRank(x.getName()) >= 2 && x.getSize() <= 2 * 1048576; })
             .sort(function (a, b) { return ArchiveFolders.docRank(b.getName()) - ArchiveFolders.docRank(a.getName()); });
           for (var d = 0; d < Math.min(2, docs.length) && !unit && Date.now() - started < AF_BUDGET_MS; d++) {
-            unit = ArchiveFolders.unitFromText(ocrText_(docs[d].getBlob()));
+            unit = ArchiveFolders.unitFromText(ocrText_(docs[d].getBlob()), known);
             if (unit) from = 'document: ' + docs[d].getName();
           }
         }
@@ -125,7 +125,10 @@ function menuArchiveFolderReport() {
   try {
     var a = afArchiveRows_();
     var maxYear = a.rows.reduce(function (m, r) { return Math.max(m, r.year || 0); }, 0) || (new Date().getFullYear() - 1);
-    var scan = afScan_(maxYear);
+    var known = {};
+    try { units_().forEach(function (u) { known[Units.label(u.code)] = true; }); } catch (e) {}
+    a.rows.forEach(function (r) { var c = FolderMatch.normUnit(String(r.unit).split(/[\/,;&+]/)[0]); if (c) known[c.toUpperCase()] = true; });
+    var scan = afScan_(maxYear, Object.keys(known));
     if (!scan.done) {
       ui.alert('Scanning the year folders: ' + scan.scanned + ' of ' + scan.folders + ' folders read so far (reading documents for a unit takes time).\n\n' +
         'Run "Archive folders: match (report)" again to carry on. Nothing has been linked.');
@@ -224,6 +227,45 @@ function menuArchiveFolderApply() {
     });
     todo.forEach(function (i) { rep.getRange(i + 2, c['Result'] + 1).setValue(results[i] || ''); });
     ui.alert('Linked ' + done + (problems ? '; ' + problems + ' problem(s): see the Result column' : '') + '.');
+  } catch (e) { ui.alert(e.message); }
+}
+
+/**
+ * Archive folders: fix units in folder names (2026-11-28). Every folder linked from the Eagle Archive: keep the folder's
+ * own name part, set " - <unit>" to the archive row's unit (ArchiveFolders.fixUnitName). Asks first; each rename is logged
+ * on the "Archive Folder Renames" tab (old name kept, so any can be undone by hand). Resumable: re-run skips fixed ones.
+ */
+var AF_RENAMES_TAB = 'Archive Folder Renames';
+function menuArchiveFolderUnits() {
+  if (!councilAccountOk_()) return;
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var started = Date.now();
+    var a = afArchiveRows_();
+    var linked = a.rows.filter(function (r) { return r.folderId && r.unit; });
+    if (!linked.length) { ui.alert('No Eagle Archive rows are linked to a folder yet. Run "Archive folders: apply" first.'); return; }
+    var todo = [], gone = 0;
+    linked.forEach(function (r) {
+      if (Date.now() - started > 120000) return;
+      try {
+        var f = DriveApp.getFolderById(r.folderId), cur = f.getName(), to = ArchiveFolders.fixUnitName(cur, r.unit);
+        if (to) todo.push({ f: f, id: r.folderId, from: cur, to: to });
+      } catch (e) { gone++; }
+    });
+    if (!todo.length) { ui.alert('Every linked folder already ends with the archive\'s unit.' + (gone ? ' (' + gone + ' linked folder(s) could not be opened.)' : '')); return; }
+    if (ui.alert('Rename ' + todo.length + ' folder(s)?', todo.slice(0, 12).map(function (x) { return x.from + '  →  ' + x.to; }).join('\n') +
+      (todo.length > 12 ? '\n… ' + (todo.length - 12) + ' more' : '') + '\n\nThe old names are kept on the "' + AF_RENAMES_TAB + '" tab.',
+      ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+    var ss = SpreadsheetApp.getActive(), log = ss.getSheetByName(AF_RENAMES_TAB);
+    if (!log) { log = ss.insertSheet(AF_RENAMES_TAB); log.getRange(1, 1, 1, 4).setValues([['When', 'Folder ID', 'Old name', 'New name']]).setFontWeight('bold'); }
+    var done = [], failed = 0;
+    todo.forEach(function (x) {
+      if (Date.now() - started > AF_BUDGET_MS) return;
+      try { x.f.setName(x.to); done.push([new Date(), x.id, x.from, x.to]); } catch (e) { failed++; }
+    });
+    if (done.length) log.getRange(log.getLastRow() + 1, 1, done.length, 4).setValues(done);
+    ui.alert('Renamed ' + done.length + ' folder(s)' + (failed ? '; ' + failed + ' failed' : '') + (done.length + failed < todo.length ? '. Out of time: run it again to carry on' : '') +
+      '.\n\nRun "Archive folders: rescan folders" before the next match report, so it sees the new names.');
   } catch (e) { ui.alert(e.message); }
 }
 

@@ -63,3 +63,20 @@ describe('ArchiveFolders: typed dates', () => {
     expect(AF.niceYmd('2021-06-04')).toBe('6/4/2021');
   });
 });
+
+describe('ArchiveFolders: units fixed from the archive (2026-11-28)', () => {
+  it('a document unit counts only when the district has it', () => {
+    const form = 'Troop Crew Ship 408 ... Troop 264 ... Crew 1';
+    expect(AF.unitFromText(form)).toBe('S408');
+    expect(AF.unitFromText(form, ['T264', 'C917'])).toBe('T264');
+    expect(AF.unitFromText('Ship 1', ['T264'])).toBe('');
+  });
+  it('folder name keeps its name part and takes the archive\'s unit', () => {
+    expect(AF.fixUnitName('Theodore Sample', 'T999')).toBe('Theodore Sample - T999');
+    expect(AF.fixUnitName('Owen Fairbanks - S1', 'C998')).toBe('Owen Fairbanks - C998');
+    expect(AF.fixUnitName('(Teddy) Theodore Sample - T999', 'T999')).toBe('');
+    expect(AF.fixUnitName('Scout One - T0999', 'Troop 999')).toBe('Scout One - T999');
+    expect(AF.fixUnitName('Scout One', 'C997 T996')).toBe('Scout One - C997');     // primary unit
+    expect(AF.fixUnitName('Scout One', '')).toBe('');
+  });
+});
