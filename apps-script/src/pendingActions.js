@@ -77,35 +77,3 @@ function ensurePendingFormat_() {
   return true;
 }
 
-/**
- * Admin → "New files: flag selected rows". For rows a member knows are waiting (existing rows start empty):
- * sets the time from the Scout's latest upload (Uploads Log), else now. Rows already flagged are left alone.
- */
-function menuFlagPending() {
-  if (!councilAccountOk_()) return;
-  var ui = SpreadsheetApp.getUi();
-  var sh = SpreadsheetApp.getActiveSheet();
-  if (sh.getName() !== getSettings_().trackingTab) { ui.alert('Select Scout rows on the "' + getSettings_().trackingTab + '" tab first.'); return; }
-  if (!hasPendingColumn_()) { ui.alert('No ' + Pending.COLUMN + ' column yet: run Admin → Setup / repair tabs.'); return; }
-  var m = SheetModel.findMachineRow(sh.getRange(1, 1, Math.min(15, sh.getLastRow()), sh.getLastColumn()).getValues());
-  var ids = [];
-  sh.getActiveRangeList().getRanges().forEach(function (g) {
-    sh.getRange(g.getRow(), m.keyCol + 1, g.getNumRows(), 1).getValues().forEach(function (v) {
-      if (SheetModel.isRecordId(v[0]) && ids.indexOf(String(v[0])) < 0) ids.push(String(v[0]));
-    });
-  });
-  if (!ids.length) { ui.alert('No Scout rows selected.'); return; }
-  var uploads = Tabs.read(UPLOADS_TAB);
-  var done = [];
-  ids.forEach(function (id) {
-    var rec = Records.get(id);
-    if (!rec || Pending.isPending(rec.fields[Pending.COLUMN])) return;
-    var latest = uploads.filter(function (u) { return String(u['Record ID']) === id && u['Received']; })
-      .map(function (u) { return Pending.ms(u['Received']); }).reduce(function (a, b) { return Math.max(a, b); }, 0);
-    var set = {};
-    set[Pending.COLUMN] = new Date(latest || Date.now());
-    Records.update(id, set);
-    done.push(rec.fields.scout_name + (latest ? ' (files from ' + Utilities.formatDate(new Date(latest), Session.getScriptTimeZone(), 'M/d') + ')' : ' (no upload found: now)'));
-  });
-  ui.alert(done.length ? 'Flagged as new files waiting:\n' + done.join('\n') : 'Nothing changed (already flagged).');
-}

@@ -6,7 +6,7 @@
  *   unitContactDelete {session, unit, row, orig}                  unit-provided contacts only
  *   unitMeetingSave   {session, unit, fields, orig}               meeting day/time/frequency/place/notes (Unit Info tab)
  *   unitTables        {session}                                   committee -> {tables:[{key, label, headers, rows, unitCol, missing}]}
- * Key 3 edits are overwritten by the next Council import (Admin → Unit contacts: import Key 3); the panel says so.
+ * Key 3 edits are overwritten by the next Council import (Import Key 3… on the Units page); the panel says so.
  */
 function unitAccess_(session, unit) {
   var code = Units.code(unit);

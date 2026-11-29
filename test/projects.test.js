@@ -21,3 +21,9 @@ describe('Projects (dashboard Projects tab, 2026-11-28)', () => {
     expect(rows[1]).toMatchObject({ folder: 'https://drive.google.com/drive/folders/x', approved: '' });
   });
 });
+
+describe('Projects.textYmd (older archive rows hold typed dates)', () => {
+  it('reads M/D/YYYY, M/D/YY and ISO', () => {
+    expect(['6/14/2021', '6/14/21', '2021-06-14', '13/1/2021', 'soon'].map(Projects.textYmd)).toEqual(['2021-06-14', '2021-06-14', '2021-06-14', '', '']);
+  });
+});

@@ -79,7 +79,6 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     settingsModel.js      Settings tab → object; sections (keys, labels, aliases), Scout status text, Action options
     sheetModel.js         machine header row, _key column, sections, Record IDs, auto-keying
     sheetKind.js          production vs STAGING/Test Copy (by file name); council-account check for menu items
-    migrationPlan.js      adding the structure to an existing tracking tab
     identity.js           sign-in links and sessions
     mailPlan.js           test mode; sign-in links never copied to the group; staging pass-through for committee sign-in
     intake.js             intake validation, units (T/C/S), file names + versions, duplicate check, receipt text
@@ -88,7 +87,6 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     committeeSchedule.js  committee page: calendar entries, slot checks (past, overlaps, cutoff, batches), Scout dropdowns, row order
     units.js              unit tabs combined (Key 3 + Unit Contacts + Unit Info), Unit Board Members, unit emails
     key3.js               reads Council's Key 3 export (CSV / Sheet) by header names
-    folderMatch.js        matching existing 202x folders to Scouts (cutover)
     digest.js             digest schedule, selection and email
     templates.js          email template tabs → subject + HTML + text (placeholders, lists, formatting)
     templateCatalog.js    every templated email: tab name, placeholders, starting wording, How-to text
@@ -101,8 +99,6 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     stageActions.js       dashboard row actions per stage (dates recorded, row move, email, column filled when sent)
     proposalOutcome.js    Review outcome: initials (AB, CD → AB&CD), signed file name, Archive plan, dates, dashboard counts
     reminders.js          EBoR reminder (4.3.c): which boards are due, board list text
-    oldDrive.js           old drive vs council drive: content (MD5) matching, folder pairing, what to copy where
-    archiveFolders.js     Eagle Archive ↔ Scout folders: unit from folder / file names / document text, pairing (name, unit, EBoR year), report groups
     projects.js           Projects tab: current + Eagle Archive + Closed Archive projects in one list, default order
     closing.js            Closed records: reasons, close / reopen plans, the _closed cell, "Close?" suggestions, January archive rows (no contact details), closures by reason
     nudges.js             hourly nudges (4.1.h, 6.2.b, 6.2.c), _stage_since, the digest's "Awaiting action" list
@@ -121,7 +117,6 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     unitBroadcast.js      "Email the units": recipients by unit type and role, unique, Bcc batches
     openTimes.js          open-times email: Scouts ready to book a type, one To/Cc list, the times to list
     unitCalendar.js       unit page calendar (the unit's Scouts' sessions, open times)
-    scheduleCheck.js      schedule sheet vs tracking dates (transition helper)
     anonymize.js          staging playground: fake Scouts, scrubbing names/emails/phones
     councilApp.js         Council Formsite Eagle application emails: which Scout (graded match), which file is which, names
     councilVerified.js    Council "Ready for EBOR" emails: subject → Scout, OCR → which file is which, Verified Application name, archive
@@ -136,7 +131,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     bookingActions.js     schedule sheet, Calendar invites, booking/cancel, invite sync, unit notices, menus
     committeeActions.js   committee page: schedule, create/edit/delete slots, members on booked slots, cancel, create-and-book
     outboxActions.js      Outbox queue and actions (attach / remove / download files; Send includes them)
-    pendingActions.js     raise/clear _pending_since, amber Action colour (conditional format), Admin → flag selected rows
+    pendingActions.js     raise/clear _pending_since, amber Action colour (conditional format)
     scoutDetailActions.js scoutDetail / scoutSave / scoutMove (detail window: tabs, edits, correction moves)
     scoutLogActions.js    scoutLog / scoutLogAdd / scoutLogEdit (log panel)
     folderPlace.js        folder placement (202x / EBoR year / Exceptions), Admin → Folders: place by stage
@@ -155,7 +150,6 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     unitDirectoryActions.js  Units page / unit page contacts: list, edit, add, remove; the sheet tables (unitTables)
     broadcastActions.js   Admin → Email the units (preview, test, send in Bcc batches)
     openTimesActions.js   committee page: several sessions at once (saveSlots), open-times email draft
-    scheduleCheckActions.js    Admin → Schedule: check against the tracking sheet
     templateMail.js       mailFromTemplate_ (template Doc → email, or built-in wording), template Doc setup
     unitActions.js        unit contacts' page (EBoRs, board members, calendar, Eagle candidates)
     unitContacts.js       unit tabs, Key 3 import (plan + write)
@@ -163,15 +157,13 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     digest.js             Activity tab, digest trigger, Digest Log
     notes.js              Life to Eagle Log
     triggers.js           installable edit/change triggers (Action column, notes, names, Intake Queue, cache clearing)
-    folders.js            cutover: folder report + apply, mock folders
-    oldDriveActions.js    previous chair's Drive (link-shared) vs the council drive: compare report, copy missing (Drive REST + resource keys)
-    archiveFolderActions.js  Eagle Archive ↔ year folders: resumable scan, "Archive Folder Match" report, apply (link only)
+    folders.js            staging/dev folders (create, mock) and the 202x + year folder list
     anonymizeStaging.js   Admin → Anonymize this STAGING sheet
     councilAppActions.js  hourly: file Council Formsite application emails into Scout folders; Council Applications tab
     councilVerifiedActions.js  hourly: file Council "Ready for EBOR" emails (Verified Application); Council Verified tab; OCR
     eagleCountActions.js  Unit Info → Eagles to Date (unit page / Units page edits; +1 on Eagle earned)
     tabs.js settings.js mail.js menu.js setup.js
-  src/tools/              migrate.js, fakeSchedule.js
+  src/tools/              fakeSchedule.js
 web/                      Firebase Hosting: index, intake, confirm, proposal-guide, signin, update, unit,
                           committee.html (dashboard), committee/{schedule,outbox,review,units,stats,admin,dev,ebor-paperwork}.html (absolute /css /js paths)
   js/                     api.js (fetch), config.js (API URL per host), header.js (shared header), files.js (uploads),
@@ -219,32 +211,6 @@ inside functions (`test/gas-load.test.js` checks this and that every entry point
   (Unit | Under Review | … ; any mark in a column titled "Under Review" / "…restrict…" = under review), Unit Contacts,
   Key 3, Activity, Digest Log, Outbox, Unit Requests, Stats History (past years for the Stats page), Closed Archive (January archive of Closed records), `_Sessions` (hidden). The **Eagle Archive** tab (past years' Eagles) is not made by Setup / repair: it began as a copy of the tracking tab, and the January archive creates it from the tracking tab's header rows when it is missing. Setup / repair tabs adds missing tabs,
   columns, Settings keys and sections, and never deletes anything.
-- **Old drive → council drive** (2026-11-28; Admin → Old drive: …; `lib/oldDrive.js`, `oldDriveActions.js`): finds what never
-  made it from the previous chair's Drive into the council shared drive. Settings `oldDriveFolderUrl` = the old folder's link
-  (shared "anyone with the link"; its `resourcekey` is used), `oldDriveFolders` = its subfolders to compare (default "Eagle
-  Candidates, Eagles"). **compare (report)** reads them (resumable; hidden `_Old Drive Scan`), lists the whole council shared
-  drive, and writes **Old Drive Compare**: one row per Scout folder (year folders walked through), Not there / Partly there /
-  All there / Empty. Files match by **content** (Drive's MD5), so renamed or misspelled folders still count; Docs / Sheets by
-  name + type. Each old folder pairs with the council folder holding most of its files (a common form counts less; the names
-  must be alike or more than half its files found there). **copy missing (ticked rows)**: into the paired folder (missing
-  subfolders created there), else `Recovered from old drive/<old path>` at the top of the Scouts folder; files whose owner
-  turned off copying, shortcuts and Forms are listed, not copied. Resumable; never overwrites, renames, moves or deletes.
-  **place recovered Eagle folders**: moves the Scout folders in `Recovered from old drive/Eagles/<year>` into the council
-  year folder (the archive's EBoR year when matched; created when missing), renamed "<name> - <unit>" with the archive's unit
-  (else one read from their files). Skips "not Coyote Creek" folders, ones with no unit, and ones whose Scout already has a
-  folder in that year. Preview first; moves logged on **Archive Folder Renames**.
-- **Eagle Archive folder links** (2026-11-28; Admin → Archive folders: …; `lib/archiveFolders.js`, `archiveFolderActions.js`):
-  **match (report)** reads the Scout folders in the EBoR year folders (2020, 2021, …, up to the archive's newest year;
-  resumable, kept on the hidden `_Archive Folder Scan` tab, the folder list re-read every run so renamed and deleted folders
-  show at once; a folder name without a unit gets it from its files' names, then
-  from the text of its proposal / application PDF ≤ 2 MB) and writes the **Archive Folder Match** tab side by side: Matched
-  (exact name, same unit and year; ticked) · Likely (ticked unless the unit or spelling differs) · Ambiguous (all candidates listed, e.g. siblings) · Eagles with no
-  folder · folders with no archive row. "Archive ref" = the Record ID, or `#n` for rows from before the tool. Review, type
-  refs for the ones you resolve, tick, then **apply (link)**: `_folder_id` (added to the archive when missing) + a link on the
-  name. Never renames or moves a folder; already-linked rows are skipped. **rescan folders** forgets the scan.
-  A unit read from a document counts only if the district has it (Unit Info / Key 3, or already in the archive).
-  **fix units in folder names** (linked folders only): keeps the folder's name part and sets " - <unit>" to the archive
-  row's unit; asks first; old names logged on the **Archive Folder Renames** tab.
 - **Schedule sheet** (separate file, Settings → `scheduleSheetId`): one row per session, hidden machine row with
   `date, day, time, scout_name, unit, reps, board_members, slot_type, location, address, duration_min, record_id,
   event_id, _key`. Rows are kept in date order.
@@ -291,9 +257,10 @@ session control may expire the cc logins (`invalid_rapt`): `clasp -u cc login --
    `.clasp.<env>.json`; `clasp -u cc -P .clasp.<env>.json push --force`.
 2. Reload → **Admin → Setup / repair tabs** (approve permissions as cc-advancement).
 3. **Settings:** `webOrigin`, `testMode` TRUE, `testRecipient`, `adminEmail`, `trackingTab`, `intakeFolderId`,
-   `scoutsFolderId`, `scheduleSheetId`, `committeeGroupEmail`, `councilDomain`, `councilEaglesEmail`, `onlineBooking`. Prod only: `allowProduction` TRUE for
-   the migration, FALSE after.
-4. **Admin → Migration: dry run**, name a version in File → Version history, **Migration: apply + set up**.
+   `scoutsFolderId`, `scheduleSheetId`, `committeeGroupEmail`, `councilDomain`, `councilEaglesEmail`, `onlineBooking`.
+4. The tracking tab must already have the tool's structure (hidden `_key` column and machine row, Record IDs, section
+   rows, Action column): start from a copy of an existing tracker sheet. (The October 2026 one-time Migration that added it
+   to the original sheet was removed on 2026-11-29.)
 5. `node tools/deploy-api.mjs --env <env> --create "<env> first deploy"` → URL into `API_URLS.<env>` in `config.js`.
 6. `npm run deploy:<env>`; **Admin → Install sheet triggers**; **Admin → Templates: create Doc / add missing tabs**;
    **Self-check**.
@@ -311,7 +278,6 @@ The production cutover steps (folders, logs, Unit Info highlight, protections) a
 | `templatesDocId` | | Email template Doc; blank = built-in wording |
 | `trackingTab`, `scheduleSheetId`, `scheduleTab` | Eagle Tracker, , Schedule | Where the data is |
 | `intakeFolderId`, `scoutsFolderId`, `inProgressFolder`, `folderReportFolders` | , , 202x, | Drive folders |
-| `oldDriveFolderUrl`, `oldDriveFolders` | , Eagle Candidates, Eagles | Admin → Old drive: the previous chair's shared folder (link) and the subfolders to compare |
 | `webOrigin` | | Base URL of the pages (links in emails) |
 | `onlineBooking` | Pre-Review Call | Types Scouts book online (`all`, `none`, or a list) |
 | `bookingLeadHours`, `reviewLeadHours`, `eborLeadHours`, `cancelCutoffHours` | 48, 48, 336, 24 | Online booking/cancel cutoffs (a session's own Lead (h) replaces the booking cutoff) |
@@ -325,7 +291,7 @@ The production cutover steps (folders, logs, Unit Info highlight, protections) a
 | `digestHours`, `digestTo` | 6 PM, | Committee digest schedule and recipients |
 | `intakeConfirmDays`, `intakePurgeDays`, `maxUploadMB` | 7, 14, 20 | Intake |
 | `formTemplatesFolderId` | | **Form Templates** Drive folder (stamps and blank forms): the stamp PNGs for the Sign Workshop (blank = no Stamp button) and the blank Eagle Application (demo). Blank = the older `stampsFolderId` (same folder renamed; still read; Setup / repair copies it across once and leaves the old key) |
-| `councilDomain`, `allowProduction` | (blank), FALSE | Menu items need a Council account; migration guard |
+| `councilDomain` | (blank) | Menu items need a Council account |
 | `approvalRep*` | | Council/District Project Approval Representative (proposal precheck, later) |
 | `*DateColumn`, `*WhoColumn`, `calendarId` | | Tracking columns filled on booking; calendar |
 | `approvedDateColumn` | (blank) | Approved Date column for the Review page; blank = the column whose machine name ends in `approved_date` |
@@ -356,10 +322,9 @@ members use the Action column, the schedule sheet and the committee page instead
 - **Intake OK / Resend booking link / Book a slot / Cancel booking / Sync invites now** (select a Scout's row).
 - **Intake Queue:** promote, mark as spam, purge old unconfirmed submissions.
 - **Admin:** setup / repair tabs, self-check (also lists units under review), name new columns, test email,
-  **Templates: create Doc / add missing tabs / number the tabs / rebuild catalog**, migration, fake schedule, key new
-  slots, schedule check, install sheet triggers, digest now, folder report / apply / mock folders / place by stage,
-  **Anonymize this STAGING sheet**, start Life to Eagle Logs, new files: flag rows, **Sort EBoR Booked by EBoR date**,
-  import Key 3 (CSV or Google Sheet; an .xlsx goes through the Units page's **Import Key 3…**).
+  **Templates: create Doc / add missing tabs / number the tabs / rebuild catalog**, fake schedule, key new slots, install
+  sheet triggers, digest now, mock folders / create folders (staging) / place by stage, **Anonymize this STAGING sheet**,
+  start Life to Eagle Logs, **Sort EBoR Booked by EBoR date**. Key 3 is imported on the Units page (**Import Key 3…**).
 
 | Task (committee member) | How |
 |---|---|
@@ -426,7 +391,7 @@ Tab labels show the count and "· n new" only (2026-11-28); the "Close?" / "Coun
 
 **Projects tab** (2026-11-28; `lib/projects.js`, `projectActions.js` → `projectSearch`, committee only, loaded when opened):
 to spot a Scout redoing a project his unit already did, or borrowing another's. Unit · Scout (a link to the folder when the
-tracker has it: current records, Eagle Archive rows linked with Admin → Archive folders, Closed Archive) · Project ·
+tracker has it: current records, Eagle Archive rows with a `_folder_id`, Closed Archive) · Project ·
 Beneficiary · Beneficiary address · Proposal approved · Status. Proposals not approved yet first ("In review · <stage>",
 amber edge), then the newest approval; no date last. A search box (every column) and a filter box under each heading
 (that column only; `filterColumns` in `web/js/tableSort.js`); every word typed must match; headings sort; at most 400 rows
@@ -485,7 +450,7 @@ the hour (`outboxSendDue_`; logged "sent as scheduled"; a failure goes back to t
 
 When a Scout submits the Eagle application on the Council's Formsite form, Formsite emails cc-advancement (from
 `noreply@fs10.formsite.com`, subject `Eagle Project Result: <name>`) with the uploads attached. The hourly trigger
-(and Admin menu → **Council applications: file new Formsite emails now**) files them:
+files them:
 - **Which Scout, best effort, graded:** **Matched** = same first and last name (middle names ignored on both sides) in
   the unit (`Unit Type` + `Unit #`). Anything looser is **Check**: the schedule sheet's name matching (short forms,
   certificate name, no unit on the form), same unit + same last name, same unit + same first name, the Scout's email,
@@ -519,8 +484,7 @@ When a Scout submits the Eagle application on the Council's Formsite form, Forms
 After Council verifies an Eagle application, a Council staff member emails cc-advancement from their own address,
 subject `<Scout name>, <Unit>, Ready for EBOR`, with the **Verified Eagle Application** (the submitted application
 plus Council's verification signature) and sometimes corrected documents. The sender varies, so only the subject is
-used (`Fwd:` / `Re:` prefixes are fine). The hourly trigger, right after the Formsite emails (and Admin menu →
-**Council verified: file new "Ready for EBOR" emails now**), files them:
+used (`Fwd:` / `Re:` prefixes are fine). The hourly trigger, right after the Formsite emails, files them:
 - **Which Scout:** the subject's name and unit through the same graded match as Formsite (`CouncilApp.matchRecord`):
   **Matched** = same first and last name in the unit; anything looser is **Check**.
 - **Which file is which:** one attachment = the Verified Application. Several: each is OCR'd (Drive converts a copy to a
@@ -1094,7 +1058,6 @@ move it is*. It holds the time of the oldest Scout file submission no member has
   Not by the Scout's own booking, a status email or a page view. The clear goes into the log.
 - **Shown** as an **amber Action cell** (conditional format `=LEN($<col><row>)>0`, made by Setup / repair; works with
   triggers off), a dashboard tile (count, oldest first), "new files" on the Review page list, and the top of the digest.
-- Existing rows start empty: **Admin → New files: flag selected rows** sets the time from the Scout's latest upload.
 
 ### Statistics history and timings (`lib/events.js`, `lib/reviewStats.js`, `lib/perf.js`, `metricsActions.js`; 2026-11-17)
 
@@ -1194,10 +1157,10 @@ the page loaded is refused. Each change is logged on Activity; the committee cac
 
 **System** (Admin role; `adminSystem`; 2026-11-12): the sheet's Admin menu items most used after a deploy, run from the
 page as the deploying (Council) account with the same account check: Self-check, Setup / repair tabs, Templates: add
-missing tabs, Digest: send now, Schedule: check against the tracking sheet, Intake Queue: purge old unconfirmed (lists
-what it would delete, then asks), Council applications: fetch linked files, Install sheet triggers. Output shows on the page; every run but
+missing tabs, Digest: send now, Intake Queue: purge old unconfirmed (lists what it would delete, then asks), Install
+sheet triggers. Output shows on the page; every run but
 Self-check is logged on Activity. The menu items call the same functions (`selfCheckLines_`, `setupRunText_`,
-`ensureTemplateDoc_`, `runDigest_`, `scheduleCheck_`). Migration, folders and staging tools stay in the sheet menu.
+`ensureTemplateDoc_`, `runDigest_`). Folder and staging tools stay in the sheet menu.
 
 - **Web submissions that need a person** (Intake Queue): never confirmed (link expired), possible duplicates, errors,
   stuck. Attach to an existing Scout (likely matches first), add as a new Scout, resend the confirmation link,
@@ -1288,8 +1251,7 @@ Chartered Org Reps and Council Unit Representatives. **Units missing from the fi
 units out); a unit that folds is removed by hand on the Key 3 tab. The preview lists added and removed contacts, units
 kept and Unit Leader addresses; **Replace the Key 3 tab** writes it (the previous import stays on the hidden `_Key 3
 previous` tab). The page reads the .xlsx itself (`web/js/xlsx.js`, no library) and sends only the rows: one export marked
-a million blank rows as formatted, a 60 MB worksheet that Apps Script (50 MB blob limit) can't open. The sheet menu
-(Admin → import Key 3) takes a CSV or Google Sheet link and applies the same rules.
+a million blank rows as formatted, a 60 MB worksheet that Apps Script (50 MB blob limit) can't open.
 
 Unit Contacts rows with nothing but a unit (placeholders) are not shown and are deleted by Setup / repair
 (`UnitDirectory.blankContactRows`, `removeBlankUnitContacts_`). Unit Contacts **Updated By** (2026-11-01): filled with the
@@ -1327,10 +1289,11 @@ plus-addresses of one test inbox, phones → 408-555-1212, notes scrubbed, Drive
 files), schedule names updated, Activity / Intake Queue / Uploads Log emptied. With `testDeliverToCommittee` TRUE,
 committee members can sign in on the staging site; everything else they trigger goes to the test inbox.
 
-### Cutover and repair tools
+### Repair tools
 
-Migration (dry run / apply), folder report / apply, mock folders (staging), start logs, Key 3 import, name new
-columns, key new slots. Hand-inserted rows get a Record ID the next time the scripts read the tab. If the triggers are
+Mock folders (staging), start logs, name new columns, key new slots. (The one-time cutover and cleanup tools of
+October–November 2026 were removed on 2026-11-29: Migration, the folder report, schedule check, flag new files, fetch
+Formsite links, the Eagle Archive folder matcher and the old-drive copy.) Hand-inserted rows get a Record ID the next time the scripts read the tab. If the triggers are
 off, the sheet works by hand as before; an Action value that stays in its cell is the visible sign.
 
 ## Not committed

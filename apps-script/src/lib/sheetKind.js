@@ -4,8 +4,8 @@
  * Decided by name, so it survives File → Make a copy:
  *   - contains "Test Copy" (dev sheets), or
  *   - starts with "STAGING" (staging sheets in the Council drive).
- * Non-production sheets get dev conveniences (fake units/committee, folders created next to the sheet) and
- * migration apply without Settings → allowProduction. Anything else is treated as production.
+ * Non-production sheets get dev conveniences (fake units/committee, folders created next to the sheet). Anything
+ * else is treated as production.
  *
  * Pure (no Google services) so it runs in Apps Script and in Node tests.
  */

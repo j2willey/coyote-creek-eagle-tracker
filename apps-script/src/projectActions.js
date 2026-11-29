@@ -1,8 +1,47 @@
 /**
  * Dashboard Projects tab (Jim W., 2026-11-28; rules in lib/projects.js).
  *   projectSearch {session}  committee -> {rows: [Projects.row...], counts: {current, eagle, closed}}
- * Read-only. The Eagle Archive's folder links come from Admin → Archive folders (archiveFolderActions.js).
+ * Read-only. Eagle Archive rows link their folder through the hidden _folder_id column (set by hand, or carried over
+ * from the tracking row by the January archive).
  */
+
+/**
+ * The Eagle Archive rows: [{ref, name, unit, project, beneficiary, address, approved, ebor, year, folderId, sheetRow}].
+ * ref = the Record ID, or "#n" (n-th Eagle on the tab, top to bottom) for rows from before the tool.
+ * year = the EBoR date's year, else the "<year> Eagles" section the row sits in.
+ */
+function eagleArchiveRows_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(eagleArchiveTabName_());
+  if (!sh) throw userError_('There is no "' + eagleArchiveTabName_() + '" tab.');
+  var h = eagleArchiveHead_(sh);
+  if (!h) throw userError_('The "' + sh.getName() + '" tab has no machine header row (_key).');
+  var map = h.m.map, s = getSettings_();
+  var find = function (want, re) { return map[want] !== undefined ? want : Object.keys(map).filter(function (k) { return re.test(k); })[0] || ''; };
+  var col = { name: find('scout_name', /^scout_name$/), unit: find('unit', /^unit$/), project: find('proj_title', /(^|\.)proj_title$/),
+    beneficiary: find('beneficiary', /(^|\.)beneficiary$/), address: find('proj_address', /(^|\.)proj_address$/),
+    approved: find(String(s.approvedDateColumn || ''), /(^|\.)approved_date$/), ebor: find(String(s.eborDateColumn || 'ebor_date'), /(^|\.)ebor_date$/),
+    folderId: find('_folder_id', /^_folder_id$/) };
+  if (!col.name) throw userError_('The "' + sh.getName() + '" tab has no scout_name column.');
+  var vals = sh.getRange(1, 1, h.lastRow, h.lastCol).getValues();
+  var cell = function (r, k) { return col[k] ? vals[r][map[col[k]]] : ''; };
+  var ymd = function (v) { return Intake.dateKey(v) || Projects.textYmd(v); };
+  var out = [], n = 0, sectionYear = 0;
+  for (var r = h.m.row + 3; r < vals.length; r++) {
+    var key = String(vals[r][h.m.keyCol] || '').trim();
+    if (key.indexOf('S:') === 0) { var y = /(20\d\d)/.exec(key) || /(20\d\d)/.exec(vals[r].join(' ')); sectionYear = y ? Number(y[1]) : 0; continue; }
+    var name = String(cell(r, 'name') || '').trim();
+    if (!name) continue;
+    var hd = /^(20\d\d)(\s+eagles?)?$/i.exec(name);       // a hand-typed section heading ("2022 Eagles") from before the tool
+    if (hd && !SheetModel.isRecordId(key)) { sectionYear = Number(hd[1]); continue; }
+    n++;
+    var ebor = ymd(cell(r, 'ebor'));
+    out.push({ ref: SheetModel.isRecordId(key) ? key : '#' + n, name: name, unit: String(cell(r, 'unit') || '').trim(),
+      project: String(cell(r, 'project') || '').trim(), beneficiary: String(cell(r, 'beneficiary') || '').trim(),
+      address: String(cell(r, 'address') || '').trim(), approved: ymd(cell(r, 'approved')), ebor: ebor,
+      year: ebor ? Number(ebor.slice(0, 4)) : sectionYear, folderId: String(cell(r, 'folderId') || '').trim(), sheetRow: r + 1 });
+  }
+  return { sheet: sh, head: h, col: col, rows: out };
+}
 
 /** The tracking tab's project columns (machine names, any group prefix): {project, beneficiary, address} ('' = none). */
 function projectColumns_() {
@@ -25,7 +64,7 @@ function actionProjectSearch_(req) {
     });
   var eagles = [];
   try {
-    eagles = afArchiveRows_().rows.map(function (r) {
+    eagles = eagleArchiveRows_().rows.map(function (r) {
       return { recordId: /^#/.test(r.ref) ? '' : r.ref, unit: r.unit, name: r.name, folder: r.folderId, project: r.project, beneficiary: r.beneficiary,
         address: r.address, approved: r.approved, status: 'Eagle' + (r.year ? ' ' + r.year : ''), source: 'eagle' };
     });
@@ -33,9 +72,9 @@ function actionProjectSearch_(req) {
   var closed = [];
   try {
     closed = Tabs.read(Closing.ARCHIVE_TAB).map(function (r) {
-      var c = Intake.dateKey(r['Closed']) || ArchiveFolders.textYmd(r['Closed']);
+      var c = Intake.dateKey(r['Closed']) || Projects.textYmd(r['Closed']);
       return { recordId: r['Record ID'], unit: r['Unit'], name: r['Scout'], folder: r['Folder'], project: r['Project'], beneficiary: r['Beneficiary'],
-        address: r['Project location'], approved: Intake.dateKey(r['Proposal approved']) || ArchiveFolders.textYmd(r['Proposal approved']),
+        address: r['Project location'], approved: Intake.dateKey(r['Proposal approved']) || Projects.textYmd(r['Proposal approved']),
         status: 'Closed' + (c ? ' ' + c.slice(0, 4) : ''), source: 'closed' };
     });
   } catch (e) { /* no Closed Archive tab yet */ }

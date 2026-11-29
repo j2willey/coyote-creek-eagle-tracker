@@ -163,16 +163,3 @@ function councilVerifiedToCheck_() {
   return CouncilVerified.toCheck(rows, function (d) { return Utilities.formatDate(d, digestTz_(), 'M/d'); });
 }
 
-/** Admin menu: run it now (same rules as the hourly trigger). */
-function menuCouncilVerified() {
-  var ui = SpreadsheetApp.getUi();
-  if (!councilAccountOk_()) return;
-  if (!digestTriggerInstalled_()) {
-    ui.alert('Run this as the account that owns the hourly trigger (cc-advancement): the "Ready for EBOR" emails are in its inbox, ' +
-      'and this menu reads the inbox of whoever clicks it.');
-    return;
-  }
-  var r = runCouncilVerified_();
-  if (r.off) { ui.alert('Off: put a date (YYYY-MM-DD) in Settings → councilVerifiedFrom. Only "Ready for EBOR" emails from that day on are filed.'); return; }
-  ui.alert('"Ready for EBOR" emails: ' + r.filed + ' filed, ' + r.nomatch + ' with no matching Scout, ' + r.errors + ' errors.');
-}
