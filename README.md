@@ -99,6 +99,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     stageActions.js       dashboard row actions per stage (dates recorded, row move, email, column filled when sent)
     proposalOutcome.js    Review outcome: initials (AB, CD → AB&CD), signed file name, Archive plan, dates, dashboard counts
     reminders.js          EBoR reminder (4.3.c): which boards are due, board list text
+    lettersOfReference.js which file names look like a letter of reference (LOR as a word; recommendation / reference / letter)
     projects.js           Projects tab: current + Eagle Archive + Closed Archive projects in one list, default order
     closing.js            Closed records: reasons, close / reopen plans, the _closed cell, "Close?" suggestions, January archive rows (no contact details), closures by reason
     nudges.js             hourly nudges (4.1.h, 6.2.b, 6.2.c), _stage_since, the digest's "Awaiting action" list
@@ -157,6 +158,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     digest.js             Activity tab, digest trigger, Digest Log
     notes.js              Life to Eagle Log
     triggers.js           installable edit/change triggers (Action column, notes, names, Intake Queue, cache clearing)
+    lorActions.js         letters of reference: find (report tab) and move ticked to trash
     folders.js            staging/dev folders (create, mock) and the 202x + year folder list
     anonymizeStaging.js   Admin → Anonymize this STAGING sheet
     councilAppActions.js  hourly: file Council Formsite application emails into Scout folders; Council Applications tab
@@ -1288,6 +1290,15 @@ the last schedule it saw at once and refreshes it. Every request logs `timing <a
 plus-addresses of one test inbox, phones → 408-555-1212, notes scrubbed, Drive links removed (never renames Drive
 files), schedule names updated, Activity / Intake Queue / Uploads Log emptied. With `testDeliverToCommittee` TRUE,
 committee members can sign in on the staging site; everything else they trigger goes to the test inbox.
+
+### Letters of reference (2026-11-29; `lib/lettersOfReference.js`, `lorActions.js`)
+
+They are not kept after the Eagle Board of Review. **Admin → Letters of reference: find (report)** asks which EBoR year
+folders (default 2020-2025; e.g. 2026 in January), lists the shared drive once, and writes the **Letters of Reference** tab:
+every file under those year folders (any depth) whose name has **LOR** as a word of its own (`LOR_…`, `…_LOR`, not
+"Taylor") or **recommendation**, **reference** or **letter**; Delete? ticked, the file and the Scout folder linked.
+Untick the keepers (a project's references, other letters), then **move ticked to trash** (shared-drive trash keeps them
+30 days; logged on Activity).
 
 ### Repair tools
 

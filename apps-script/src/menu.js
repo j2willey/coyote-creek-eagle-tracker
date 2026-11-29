@@ -38,6 +38,9 @@ function onOpen() {
       .addItem('Anonymize this STAGING sheet (fake Scouts)…', 'menuAnonymizeStaging')
       .addItem('Logs: start a Life to Eagle Log for every Scout', 'menuStartLogs')
       .addItem('Sort EBoR Booked by EBoR date', 'menuSortEborBooked')
+      .addSeparator()
+      .addItem('Letters of reference: find (report)', 'menuLettersFind')
+      .addItem('Letters of reference: move ticked to trash', 'menuLettersTrash')
     )
     .addToUi();
 }
