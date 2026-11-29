@@ -168,6 +168,26 @@ var ArchiveFolders = (function () {
     return x.group === 'Matched' || (x.group === 'Likely' && !/unit differs|spelled differently/.test(x.note || ''));
   }
 
+  /**
+   * Where a recovered Eagle folder goes (2026-11-28: "Recovered from old drive/Eagles/<year>/<Scout>").
+   * f: {name (folder name), year (old year folder)}; m: its match result (match()) or null; fileUnit: unit read from
+   * its files ('' = none); targets: {year: [folder names already in that council year folder]}.
+   * -> {move: true, year, newName, why} or {move: false, why}. Year = the archive's EBoR year when matched.
+   */
+  function placeRecovered(f, m, fileUnit, targets) {
+    if (/not\s+coyote\s+creek/i.test(f.name)) return { move: false, why: 'marked not Coyote Creek' };
+    var row = m && (m.group === 'Matched' || m.group === 'Likely') ? m.row : null;
+    var unit = row && row.unit ? row.unit : str(fileUnit) || parseFolder(f.name).unit;
+    if (!unit) return { move: false, why: 'no unit found (no archive match, none in its files)' };
+    var year = Number(row && row.year) || Number(f.year);
+    if (!year) return { move: false, why: 'no year' };
+    var name = parseFolder(f.name).name;
+    var clash = ((targets || {})[year] || []).filter(function (t) { return FM().nameScore(parseFolder(t).name, name) >= 2; })[0];
+    if (clash) return { move: false, why: year + ' already has "' + clash + '": merge by hand' };
+    return { move: true, year: year, newName: fixUnitName(f.name, unit) || str(f.name),
+      why: row ? 'archive ' + row.ref + (m.note ? ' (' + m.note + ')' : '') : 'unit from its files' };
+  }
+
   /** A typed date ("6/14/2021", "6/14/21", "2021-06-14") -> 'YYYY-MM-DD'; '' when not a date. */
   function textYmd(v) {
     var t = str(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t);
@@ -187,7 +207,7 @@ var ArchiveFolders = (function () {
   }
 
   return { GROUPS: GROUPS, unitFromName: unitFromName, unitFromText: unitFromText, docRank: docRank, parseFolder: parseFolder,
-    score: score, match: match, mergeScan: mergeScan, preTick: preTick, fixUnitName: fixUnitName, candidateText: candidateText, textYmd: textYmd, niceYmd: niceYmd };
+    score: score, match: match, placeRecovered: placeRecovered, mergeScan: mergeScan, preTick: preTick, fixUnitName: fixUnitName, candidateText: candidateText, textYmd: textYmd, niceYmd: niceYmd };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArchiveFolders;

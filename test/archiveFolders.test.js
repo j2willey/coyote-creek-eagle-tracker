@@ -95,3 +95,20 @@ describe('ArchiveFolders: fresh folder list each run (2026-11-28)', () => {
     expect(ArchiveFolders.preTick({ group: 'Ambiguous', note: '' })).toBe(false);
   });
 });
+
+describe('ArchiveFolders: placing recovered Eagle folders (2026-11-28)', () => {
+  const row = { ref: '#5', name: 'Theodore Sample', unit: 'T999', year: 2021 };
+  it('matched: the archive\'s unit and EBoR year', () => {
+    expect(AF.placeRecovered({ name: 'Theodore Sample', year: 2020 }, { group: 'Likely', row, note: 'no unit on the folder' }, '', { 2021: ['Someone Else - T1'] }))
+      .toEqual({ move: true, year: 2021, newName: 'Theodore Sample - T999', why: 'archive #5 (no unit on the folder)' });
+  });
+  it('no archive match: the unit from its files, the old year folder', () => {
+    expect(AF.placeRecovered({ name: 'Owen Fairbanks', year: 2020 }, null, 'C998', {})).toMatchObject({ move: true, year: 2020, newName: 'Owen Fairbanks - C998' });
+  });
+  it('left alone: not Coyote Creek, no unit, or already a folder for that Scout', () => {
+    expect(AF.placeRecovered({ name: 'Scout One (not Coyote Creek)', year: 2021 }, null, 'T999', {}).move).toBe(false);
+    expect(AF.placeRecovered({ name: 'Scout One', year: 2021 }, null, '', {})).toMatchObject({ move: false, why: expect.stringMatching(/no unit/) });
+    expect(AF.placeRecovered({ name: 'Theodore Sample', year: 2021 }, { group: 'Matched', row, note: '' }, '', { 2021: ['Theodore Sample - T999'] }))
+      .toMatchObject({ move: false, why: expect.stringMatching(/merge by hand/) });
+  });
+});

@@ -48,6 +48,7 @@ function onOpen() {
       .addItem('Old drive: compare (report)', 'menuOldDriveReport')
       .addItem('Old drive: copy missing (ticked rows)', 'menuOldDriveCopy')
       .addItem('Old drive: rescan', 'menuOldDriveRescan')
+      .addItem('Old drive: place recovered Eagle folders (year folders + unit)', 'menuPlaceRecoveredEagles')
       .addItem('Anonymize this STAGING sheet (fake Scouts)…', 'menuAnonymizeStaging')
       .addItem('Logs: start a Life to Eagle Log for every Scout', 'menuStartLogs')
       .addItem('New files: flag selected rows (waiting on the committee)', 'menuFlagPending')
