@@ -39,6 +39,10 @@ function onOpen() {
       .addItem('Logs: start a Life to Eagle Log for every Scout', 'menuStartLogs')
       .addItem('Sort EBoR Booked by EBoR date', 'menuSortEborBooked')
       .addItem('Workbook survey: export inventory (read-only)', 'menuWorkbookSurveyExport')
+      .addItem('Workbook survey: pack files for analysis (read-only)', 'menuWorkbookSurveyPack')
+      .addItem('Workbook survey: remove packs', 'menuWorkbookSurveyRemovePacks')
+      .addItem('Workbook survey: import results (sheet only)', 'menuWorkbookSurveyImport')
+      .addItem('Workbook survey: apply checked renames', 'menuWorkbookSurveyApplyRenames')
     )
     .addToUi();
 }
