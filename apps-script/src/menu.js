@@ -43,6 +43,7 @@ function onOpen() {
       .addItem('Folders: place by stage (202x / EBoR year / Exceptions)…', 'menuPlaceFolders')
       .addItem('Archive folders: match (report)', 'menuArchiveFolderReport')
       .addItem('Archive folders: apply (link ticked rows)', 'menuArchiveFolderApply')
+      .addItem('Archive folders: fix units in folder names', 'menuArchiveFolderUnits')
       .addItem('Archive folders: rescan folders', 'menuArchiveFolderRescan')
       .addItem('Old drive: compare (report)', 'menuOldDriveReport')
       .addItem('Old drive: copy missing (ticked rows)', 'menuOldDriveCopy')

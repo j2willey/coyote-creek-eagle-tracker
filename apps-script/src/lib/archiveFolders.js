@@ -27,13 +27,19 @@ var ArchiveFolders = (function () {
     return label(FM().normUnit(m[1] + m[2]));
   }
 
-  /** The unit named most often in a document's text ("Troop 264", "Unit: Troop  No. 264", "Crew #917"). '' when none. */
-  function unitFromText(text) {
+  /**
+   * The unit named most often in a document's text ("Troop 264", "Unit: Troop  No. 264", "Crew #917"). '' when none.
+   * known: unit labels the district has (['T264', 'C917', ...]); when given, anything else is ignored (2026-11-28: the
+   * application's "Troop / Crew / Ship" labels sit next to other numbers, which read as units that don't exist).
+   */
+  function unitFromText(text, known) {
+    var ok = null;
+    if (known && known.length) { ok = {}; known.forEach(function (k) { ok[label(k)] = true; }); }
     var count = {}, first = [], re = /\b(troop|crew|ship)\s*(?:number|no\.?|#)?\s*:?\s*0*(\d{1,5})\b/gi, m;
     var s = String(text || '');
     while ((m = re.exec(s))) {
       var u = label(FM().normUnit(m[1] + m[2]));
-      if (!u) continue;
+      if (!u || (ok && !ok[u])) continue;
       if (!count[u]) { count[u] = 0; first.push(u); }
       count[u]++;
     }
@@ -127,6 +133,20 @@ var ArchiveFolders = (function () {
     });
   }
 
+  /**
+   * Folder name with the archive's unit (2026-11-28): keeps the folder's own name part, sets " - <unit>" to the
+   * archive row's (primary) unit. -> the new name, or '' when nothing changes / nothing to go on.
+   * "Theodore Sample" + T999 -> "Theodore Sample - T999"; "Owen Fairbanks - S1" + C998 -> "Owen Fairbanks - C998".
+   */
+  function fixUnitName(folderName, archiveUnit) {
+    var p = parseFolder(folderName);
+    var first = String(archiveUnit || '').split(/[\/,;&+]|\s{2,}|\s+(?=[A-Za-z]+\s*-?\s*\d)/)[0];
+    var want = label(FM().normUnit(first));
+    if (!p.name || !want) return '';
+    var name = p.name + ' - ' + want;
+    return name === str(folderName) ? '' : name;
+  }
+
   /** A typed date ("6/14/2021", "6/14/21", "2021-06-14") -> 'YYYY-MM-DD'; '' when not a date. */
   function textYmd(v) {
     var t = str(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t);
@@ -146,7 +166,7 @@ var ArchiveFolders = (function () {
   }
 
   return { GROUPS: GROUPS, unitFromName: unitFromName, unitFromText: unitFromText, docRank: docRank, parseFolder: parseFolder,
-    score: score, match: match, candidateText: candidateText, textYmd: textYmd, niceYmd: niceYmd };
+    score: score, match: match, fixUnitName: fixUnitName, candidateText: candidateText, textYmd: textYmd, niceYmd: niceYmd };
 })();
 
 if (typeof module !== 'undefined') module.exports = ArchiveFolders;

@@ -237,6 +237,9 @@ inside functions (`test/gas-load.test.js` checks this and that every entry point
   folder · folders with no archive row. "Archive ref" = the Record ID, or `#n` for rows from before the tool. Review, type
   refs for the ones you resolve, tick, then **apply (link)**: `_folder_id` (added to the archive when missing) + a link on the
   name. Never renames or moves a folder; already-linked rows are skipped. **rescan folders** forgets the scan.
+  A unit read from a document counts only if the district has it (Unit Info / Key 3, or already in the archive).
+  **fix units in folder names** (linked folders only): keeps the folder's name part and sets " - <unit>" to the archive
+  row's unit; asks first; old names logged on the **Archive Folder Renames** tab.
 - **Schedule sheet** (separate file, Settings → `scheduleSheetId`): one row per session, hidden machine row with
   `date, day, time, scout_name, unit, reps, board_members, slot_type, location, address, duration_min, record_id,
   event_id, _key`. Rows are kept in date order.
