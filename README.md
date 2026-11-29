@@ -102,6 +102,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     proposalOutcome.js    Review outcome: initials (AB, CD → AB&CD), signed file name, Archive plan, dates, dashboard counts
     reminders.js          EBoR reminder (4.3.c): which boards are due, board list text
     archiveFolders.js     Eagle Archive ↔ Scout folders: unit from folder / file names / document text, pairing (name, unit, EBoR year), report groups
+    projects.js           Projects tab: current + Eagle Archive + Closed Archive projects in one list, default order
     closing.js            Closed records: reasons, close / reopen plans, the _closed cell, "Close?" suggestions, January archive rows (no contact details), closures by reason
     nudges.js             hourly nudges (4.1.h, 6.2.b, 6.2.c), _stage_since, the digest's "Awaiting action" list
     settingsView.js       Admin → Settings: settings grouped with help
@@ -398,6 +399,17 @@ order (= order of arrival):
 | EBoRs | Application Submitted, Application Verified, EBoR Booked | EBoR |
 | Eagles | Eagle Earned (archived to the Eagle Archive tab each Jan 1) | EBoR; **age fixed at the EBoR date** |
 | Exceptions | EBoR Paused, Eagle Not Awarded, Beyond Age, Proposal Not Approved | Approved, EBoR |
+| Projects (last) | every project: current records (any stage), the Eagle Archive, the Closed Archive | its own table (below) |
+
+Tab labels show the count and "· n new" only (2026-11-28); the "Close?" / "Council?" tags are on the rows.
+
+**Projects tab** (2026-11-28; `lib/projects.js`, `projectActions.js` → `projectSearch`, committee only, loaded when opened):
+to spot a Scout redoing a project his unit already did, or borrowing another's. Unit · Scout (a link to the folder when the
+tracker has it: current records, Eagle Archive rows linked with Admin → Archive folders, Closed Archive) · Project ·
+Beneficiary · Beneficiary address · Proposal approved · Status. Proposals not approved yet first ("In review · <stage>",
+amber edge), then the newest approval; no date last. A search box (every column) and a filter box under each heading
+(that column only; `filterColumns` in `web/js/tableSort.js`); every word typed must match; headings sort; at most 400 rows
+shown until the search narrows them. Read-only.
 
 Age = birth date to today (one decimal, rounded down; amber from 17.0, red from 17.5). Last note = first line of the
 Notes cell, a link to the **log panel** (below). A name opens the Scout's Drive folder. **Sorting** (`web/js/boardSort.js`, browser only, never the
@@ -1198,8 +1210,8 @@ Self-check is logged on Activity. The menu items call the same functions (`selfC
   are listed first (a dry run: names, closed date, reason; rows with no closed date, moved to Closed by hand, are never
   archived). **Archive** then, for each: the Scout's folder moves to `<Scouts folder>/Archive/Closed` (Settings
   `closedFolder`, created when missing; logged in the Scout's log), a row goes to the **Closed Archive** tab (Record ID,
-  Scout, Unit, Closed, Reason, Note, Closed by, Stage before closing, Proposal approved, EBoR date, Folder link, Archived on;
-  **no contact details**), and the row is deleted from the tracking tab (same safe delete as below). A record whose folder
+  Scout, Unit, Closed, Reason, Note, Closed by, Stage before closing, Proposal approved, EBoR date, Folder link, Archived on,
+  and (2026-11-28, for the Projects search) Project, Beneficiary, Project location; **no contact details**), and the row is deleted from the tracking tab (same safe delete as below). A record whose folder
   can't be moved stays put and is reported; the tab and its columns are checked before anything moves; the year's numbers
   (closures by reason too) go to Stats History first. Logged on Activity.
 - **Closed records, review:** "Close?" tags and the digest's "Exceptions to review (n)" are suggestions for a person

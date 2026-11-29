@@ -110,6 +110,7 @@
     import { $, el, session, renderNav, meText, needSignIn, isSignedOut, actionButton, setOutboxCount, setReviewCount,
       sessionLinks, openSessionHref, tonightSessions, isPhone } from '/js/committee.js';
     import { sortRows, stageRows } from '/js/boardSort.js';
+    import { sortTable, filterRows, filterColumns } from '/js/tableSort.js';
     import { readBase64, sizeText, addFileRow, chosenFiles as chosenRows, uploadText } from '/js/files.js';
     import { preparePhoto, MAX_PHOTOS } from '/js/photos.js';
     const meLine = renderNav($('cnav'), 'home', [
@@ -190,16 +191,85 @@
       textContent: a == null ? '' : a.toFixed(1) });
 
     function renderTabs() {
-      $('tabs').replaceChildren(...data.tabs.map(t => {
+      // Labels: the count and "· n new" only (Jim W., 2026-11-28): the Close? / Council? tags are on the rows when the tab is open.
+      // Projects (last): the project search, loaded when opened.
+      $('tabs').replaceChildren(...data.tabs.concat([{ key: 'projects', label: 'Projects' }]).map(t => {
         const b = el('button', { type: 'button', role: 'tab', className: 'obtab' + (t.key === tab ? ' on' : ''),
-          textContent: t.label + ' (' + t.count + (t.pending ? ' · ' + t.pending + ' new' : '') + (t.council ? ' · ' + t.council + ' Council?' : '') +
-            (t.closeReview ? ' · ' + t.closeReview + ' Close?' : '') + ')' });
+          textContent: t.key === 'projects' ? t.label + (proj ? ' (' + proj.rows.length + ')' : '') : t.label + ' (' + t.count + (t.pending ? ' · ' + t.pending + ' new' : '') + ')',
+          title: t.key === 'projects' ? 'Search every project: current Scouts, past Eagles and closed records (unit, project, beneficiary, address)' : '' });
         b.onclick = () => { tab = t.key; try { localStorage.setItem(TAB_KEY, tab); } catch {} renderTabs(); renderBoard(); };
         return b;
       }));
     }
 
+    // ---------- Projects tab (2026-11-28; lib/projects.js): search past and current projects for repeats / borrowing ----------
+    const PCOLS = ['Unit', 'Scout', 'Project', 'Beneficiary', 'Beneficiary address', 'Proposal approved', 'Status'];
+    const PAPPROVED = 5;
+    let proj = null, projLoading = null, projQ = '', projCol = PCOLS.map(() => ''), projSort = null;
+    const longDate = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? +m[2] + '/' + +m[3] + '/' + m[1] : ''; };
+    function loadProjects() {
+      projLoading = projLoading || api('projectSearch', { session }).then(r => {
+        proj = { counts: r.counts, rows: r.rows.map(x => Object.assign(
+          [x.unit, x.name, x.project, x.beneficiary, x.address, longDate(x.approved), x.inReview ? 'In review · ' + x.status : x.status],
+          { folder: x.folder, inReview: x.inReview })) };
+      }).finally(() => { projLoading = null; });
+      return projLoading;
+    }
+    async function renderProjects() {
+      if (!proj) {
+        $('board').replaceChildren(el('p', { className: 'muted', textContent: 'Loading every project…' }));
+        try { await loadProjects(); } catch (e) { $('board').replaceChildren(el('p', { className: 'err', textContent: e.message })); return; }
+        if (tab !== 'projects') return;
+        renderTabs();
+      }
+      const search = el('input', { type: 'search', className: 'projsearch', value: projQ, placeholder: 'Search every column: picnic table, St. Mark, T999…',
+        ariaLabel: 'Search every column' });
+      const count = el('span', { className: 'muted' });
+      const heads = PCOLS.map((h, i) => {
+        const arrow = el('span', { className: 'arrow' });
+        const b = el('button', { type: 'button', className: 'sortbtn', title: 'Sort by ' + h + ' (click again to reverse)' }, h, arrow);
+        b.onclick = () => { projSort = projSort && projSort.col === i ? { col: i, dir: -projSort.dir } : { col: i, dir: i === PAPPROVED ? -1 : 1 }; body(); };
+        return { th: el('th', {}, b), b, arrow };
+      });
+      const filters = PCOLS.map((h, i) => {
+        const inp = el('input', { type: 'search', className: 'colfilter', value: projCol[i], placeholder: 'filter', ariaLabel: 'Filter ' + h });
+        inp.addEventListener('input', () => { projCol[i] = inp.value; body(); });
+        return el('th', {}, inp);
+      });
+      const tbody = el('tbody');
+      const reset = el('button', { type: 'button', className: 'linkbtn', textContent: 'Clear search' });
+      reset.onclick = () => { projQ = ''; projCol = PCOLS.map(() => ''); projSort = null; renderProjects(); };
+      function body() {
+        let rows = filterColumns(filterRows(proj.rows, projQ), projCol);
+        if (projSort) rows = sortTable(rows, projSort.col, projSort.dir, projSort.col === 0);
+        heads.forEach((h, i) => { const on = projSort && projSort.col === i; h.b.classList.toggle('on', !!on); h.arrow.textContent = on ? (projSort.dir === 1 ? ' ▲' : ' ▼') : ''; });
+        count.textContent = (rows.length === proj.rows.length ? proj.rows.length : rows.length + ' of ' + proj.rows.length) + ' projects';
+        reset.hidden = !projQ && !projCol.some(Boolean) && !projSort;
+        const shown = rows.slice(0, 400);
+        tbody.replaceChildren(...shown.map(r => el('tr', { className: r.inReview ? 'inreview' : '' },
+          el('td', { textContent: r[0] }),
+          el('td', { className: 'who' }, r.folder ? el('a', { href: r.folder, target: '_blank', rel: 'noopener', textContent: r[1], title: 'Open ' + r[1] + '\'s folder' }) : r[1]),
+          ...r.slice(2, 5).map(v => el('td', { className: 'ptext', textContent: v, title: v.length > 40 ? v : '' })),
+          el('td', { className: 'num', textContent: r[5] }),
+          el('td', { className: 'muted', textContent: r[6] }))),
+          ...(rows.length > shown.length ? [el('tr', {}, el('td', { colSpan: PCOLS.length, className: 'muted',
+            textContent: (rows.length - shown.length) + ' more: type more to narrow the list.' }))] : []));
+      }
+      search.addEventListener('input', () => { projQ = search.value; body(); });
+      const c = proj.counts;
+      $('board').replaceChildren(
+        el('p', { className: 'hint' }, 'Every project the tracker knows: ' + c.current + ' current Scouts, ' + c.eagle + ' past Eagles (Eagle Archive), ' + c.closed +
+          ' closed records. Proposals not approved yet come first, then the newest approvals. Type in the search box (every column) or under a heading ' +
+          '(that column only); every word must match. A Scout\'s name opens the folder when the tracker has it.'),
+        el('p', { className: 'tblbar' }, search, count, reset),
+        el('div', { className: 'boardwrap' }, el('table', { className: 'board projects' },
+          el('thead', {}, el('tr', {}, ...heads.map(h => h.th)), el('tr', { className: 'filters' }, ...filters)), tbody)));
+      body();
+      if (projQ) search.focus();
+    }
+
     function renderBoard() {
+      if (tab === 'projects') { renderProjects(); return; }
       const t = data.tabs.find(x => x.key === tab) || data.tabs[0];
       const acts = data.actions || {};
       const hasActs = t.groups.some(g => (acts[g.key] || []).length || EMAIL_OK(g.key));
@@ -802,7 +872,7 @@
       $('councilAge').textContent = cw.length ? ' (oldest ' + Math.max(...cw.map(r => r.councilWait)) + ' days)' : '';
       $('nUpcoming').textContent = c.upcoming;
       ['nPending'].forEach(id => $(id).classList.toggle('hot', Number($(id).textContent) > 0));
-      if (d.tabs) { if (!d.tabs.some(t => t.key === tab)) tab = 'proposals'; renderTabs(); renderBoard(); }
+      if (d.tabs) { if (tab !== 'projects' && !d.tabs.some(t => t.key === tab)) tab = 'proposals'; renderTabs(); if (tab !== 'projects' || !proj) renderBoard(); }
       $('app').hidden = false; $('msg').hidden = true;
     }
     async function refresh() {

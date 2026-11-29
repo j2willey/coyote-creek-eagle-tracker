@@ -30,7 +30,7 @@ var TAB_HEADERS_ = {
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Note', 'Closed', 'Closed Reasons'],
   // January archive of Closed records (lib/closing.js ARCHIVE_HEADERS; test/gas-load.test.js keeps the two in step). No contact details.
   'Closed Archive': ['Record ID', 'Scout', 'Unit', 'Closed', 'Reason', 'Note', 'Closed by', 'Stage before closing',
-    'Proposal approved', 'EBoR date', 'Folder', 'Archived on'],
+    'Proposal approved', 'EBoR date', 'Folder', 'Archived on', 'Project', 'Beneficiary', 'Project location'],
   'Council Applications': ['Received', 'Ref', 'Name on form', 'Unit on form', 'Match', 'Scout', 'Record ID', 'How', 'Files', 'Not attached', 'Folder', 'Email', 'Checked', 'Stage'],
   'Unit Requests': ['Id', 'Submitted', 'Unit', 'From', 'Scout', 'Record ID', 'Date', 'Time', 'Place', 'Note', 'Status', 'Done', 'Done by'],
   '_Sessions': ['Token hash', 'Email', 'Record IDs', 'Created', 'Expires', 'Last seen'],
