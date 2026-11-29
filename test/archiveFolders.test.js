@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
+const ArchiveFolders = require('../apps-script/src/lib/archiveFolders.js');
 const AF = require('../apps-script/src/lib/archiveFolders.js');
 
 describe('ArchiveFolders: units from names and text', () => {
@@ -78,5 +79,19 @@ describe('ArchiveFolders: units fixed from the archive (2026-11-28)', () => {
     expect(AF.fixUnitName('Scout One - T0999', 'Troop 999')).toBe('Scout One - T999');
     expect(AF.fixUnitName('Scout One', 'C997 T996')).toBe('Scout One - C997');     // primary unit
     expect(AF.fixUnitName('Scout One', '')).toBe('');
+  });
+});
+
+describe('ArchiveFolders: fresh folder list each run (2026-11-28)', () => {
+  it('keeps the saved unit only for unchanged folders; deleted ones drop out; renamed ones are read again', () => {
+    const cached = [['A', 2022, 'Scout One', 'T999', 'document: x.pdf', true], ['B', 2022, 'Scout Two', '', '', true], ['C', 2021, 'Gone', 'T1', 'folder name', true]];
+    expect(ArchiveFolders.mergeScan(cached, [{ id: 'A', year: 2022, name: 'Scout One' }, { id: 'B', year: 2022, name: 'Scout Two - T998' }, { id: 'D', year: 2023, name: 'New' }]))
+      .toEqual([['A', 2022, 'Scout One', 'T999', 'document: x.pdf', true], ['B', 2022, 'Scout Two - T998', '', '', false], ['D', 2023, 'New', '', '', false]]);
+  });
+  it('Likely rows are ticked unless the unit or spelling differs', () => {
+    expect(ArchiveFolders.preTick({ group: 'Likely', note: 'no unit on the folder' })).toBe(true);
+    expect(ArchiveFolders.preTick({ group: 'Likely', note: 'unit differs' })).toBe(false);
+    expect(ArchiveFolders.preTick({ group: 'Likely', note: 'name spelled differently' })).toBe(false);
+    expect(ArchiveFolders.preTick({ group: 'Ambiguous', note: '' })).toBe(false);
   });
 });

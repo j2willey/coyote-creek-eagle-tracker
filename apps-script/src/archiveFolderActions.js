@@ -79,21 +79,21 @@ function afScanSheet_() {
 function afScan_(maxYear, known) {
   var started = Date.now();
   var sh = afScanSheet_();
-  var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, AF_SCAN_HEADERS.length).getValues() : [];
-  var years = [];
-  if (!rows.length) {                              // first pass: list the year folders' Scout folders
-    var it = afRoot_().getFolders();
-    while (it.hasNext()) {
-      var yf = it.next(), yn = yf.getName().trim();
-      if (!/^20\d\d$/.test(yn) || (maxYear && Number(yn) > maxYear)) continue;
-      years.push(yn);
-      var sub = yf.getFolders();
-      while (sub.hasNext()) { var f = sub.next(); rows.push([f.getId(), Number(yn), f.getName(), '', '', false]); }
-    }
-    if (!rows.length) throw new Error('No Scout folders found in year folders (2020, 2021, …) of the Scouts folder.');
-    sh.getRange(2, 1, rows.length, AF_SCAN_HEADERS.length).setValues(rows);
+  var cached = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, AF_SCAN_HEADERS.length).getValues() : [];
+  // Every run lists the year folders' Scout folders again (fast): renamed and deleted folders show at once; only the
+  // slow unit reading is reused, for folders whose name is unchanged (ArchiveFolders.mergeScan).
+  var fresh = [], it = afRoot_().getFolders();
+  while (it.hasNext()) {
+    var yf = it.next(), yn = yf.getName().trim();
+    if (!/^20\d\d$/.test(yn) || (maxYear && Number(yn) > maxYear)) continue;
+    var sub = yf.getFolders();
+    while (sub.hasNext()) { var f = sub.next(); fresh.push({ id: f.getId(), year: Number(yn), name: f.getName() }); }
   }
-  var changed = false;
+  if (!fresh.length) throw new Error('No Scout folders found in year folders (2020, 2021, …) of the Scouts folder.');
+  var rows = ArchiveFolders.mergeScan(cached, fresh);
+  if (cached.length) sh.getRange(2, 1, cached.length, AF_SCAN_HEADERS.length).clearContent();
+  sh.getRange(2, 1, rows.length, AF_SCAN_HEADERS.length).setValues(rows);
+  var changed = true;
   for (var i = 0; i < rows.length && Date.now() - started < AF_BUDGET_MS; i++) {
     if (rows[i][5] === true) continue;
     var unit = ArchiveFolders.parseFolder(rows[i][2]).unit, from = unit ? 'folder name' : '';
@@ -143,7 +143,7 @@ function menuArchiveFolderReport() {
     var data = res.map(function (x) {
       var r = x.row, f = x.folder;
       var linked = r && f && r.folderId === f.id;
-      return [x.group === 'Matched' && !linked, x.group + (linked ? ' (already linked)' : ''), r ? r.ref : '', r ? r.name : '', r ? r.unit : '',
+      return [ArchiveFolders.preTick(x) && !linked, x.group + (linked ? ' (already linked)' : ''), r ? r.ref : '', r ? r.name : '', r ? r.unit : '',
         r ? r.project : '', r ? r.beneficiary : '', r ? nice(r.approved) : '', r ? nice(r.ebor) : (r && r.year ? String(r.year) : ''), '',
         f ? f.folderName : '', f ? f.name : '', f ? f.unit : '', f ? f.unitSource : '', f ? f.year : '',
         x.candidates.map(ArchiveFolders.candidateText).join('\n'), x.note, f ? f.id : '', linked ? 'Linked' : ''];
@@ -170,7 +170,7 @@ function menuArchiveFolderReport() {
     sh.autoResizeColumns(2, 8);
     var count = function (g) { return res.filter(function (x) { return x.group === g; }).length; };
     ui.alert('"' + AF_REPORT_TAB + '" written: ' + a.rows.length + ' archived Eagles, ' + folders.length + ' folders.\n\n' +
-      'Matched (ticked): ' + count('Matched') + '\nLikely: ' + count('Likely') + '\nAmbiguous: ' + count('Ambiguous') +
+      'Matched (ticked): ' + count('Matched') + '\nLikely (ticked unless the unit or spelling differs): ' + count('Likely') + '\nAmbiguous: ' + count('Ambiguous') +
       '\nEagles with no folder: ' + count('No folder') + '\nFolders with no archive row: ' + count('No archive row') +
       '\n\nReview it: tick or untick rows; for an Ambiguous or unmatched folder, type the Eagle\'s Archive ref (e.g. #14) and tick it. ' +
       'Then run "Archive folders: apply (link)". Nothing was linked, renamed or moved.');
