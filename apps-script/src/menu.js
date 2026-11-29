@@ -38,6 +38,7 @@ function onOpen() {
       .addItem('Anonymize this STAGING sheet (fake Scouts)…', 'menuAnonymizeStaging')
       .addItem('Logs: start a Life to Eagle Log for every Scout', 'menuStartLogs')
       .addItem('Sort EBoR Booked by EBoR date', 'menuSortEborBooked')
+      .addItem('Workbook survey: export inventory (read-only)', 'menuWorkbookSurveyExport')
     )
     .addToUi();
 }
