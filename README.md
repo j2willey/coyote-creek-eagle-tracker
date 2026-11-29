@@ -229,6 +229,10 @@ inside functions (`test/gas-load.test.js` checks this and that every entry point
   must be alike or more than half its files found there). **copy missing (ticked rows)**: into the paired folder (missing
   subfolders created there), else `Recovered from old drive/<old path>` at the top of the Scouts folder; files whose owner
   turned off copying, shortcuts and Forms are listed, not copied. Resumable; never overwrites, renames, moves or deletes.
+  **place recovered Eagle folders**: moves the Scout folders in `Recovered from old drive/Eagles/<year>` into the council
+  year folder (the archive's EBoR year when matched; created when missing), renamed "<name> - <unit>" with the archive's unit
+  (else one read from their files). Skips "not Coyote Creek" folders, ones with no unit, and ones whose Scout already has a
+  folder in that year. Preview first; moves logged on **Archive Folder Renames**.
 - **Eagle Archive folder links** (2026-11-28; Admin → Archive folders: …; `lib/archiveFolders.js`, `archiveFolderActions.js`):
   **match (report)** reads the Scout folders in the EBoR year folders (2020, 2021, …, up to the archive's newest year;
   resumable, kept on the hidden `_Archive Folder Scan` tab, the folder list re-read every run so renamed and deleted folders

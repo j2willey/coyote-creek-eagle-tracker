@@ -278,3 +278,82 @@ function menuArchiveFolderRescan() {
   SpreadsheetApp.getActive().deleteSheet(sh);
   ui.alert('Done. Run "Archive folders: match (report)".');
 }
+
+/**
+ * Old drive: place recovered Eagle folders (2026-11-28). The Scout folders the old-drive copy put in
+ * "Recovered from old drive/Eagles/<year>/" move into the council year folder (created when missing; the archive's
+ * EBoR year when matched), renamed "<name> - <unit>" with the unit from the Eagle Archive (else from their files).
+ * Skipped: names with "not Coyote Creek", no unit found, or the year folder already has a folder for that Scout.
+ * Asks first with a preview; each move is logged on the "Archive Folder Renames" tab. Then run Archive folders: match.
+ */
+function menuPlaceRecoveredEagles() {
+  if (!councilAccountOk_()) return;
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var started = Date.now(), root = afRoot_();
+    var it = root.getFoldersByName(OD_STAGING);
+    if (!it.hasNext()) { ui.alert('There is no "' + OD_STAGING + '" folder.'); return; }
+    var eit = it.next().getFoldersByName('Eagles');
+    if (!eit.hasNext()) { ui.alert('There is no "' + OD_STAGING + '/Eagles" folder.'); return; }
+    var folders = [], yit = eit.next().getFolders();
+    while (yit.hasNext()) {
+      var yf = yit.next(), y = /(20\d\d)/.exec(yf.getName());
+      if (!y) continue;
+      var sit = yf.getFolders();
+      while (sit.hasNext()) { var f = sit.next(); folders.push({ f: f, id: f.getId(), name: f.getName(), year: Number(y[1]) }); }
+    }
+    if (!folders.length) { ui.alert('No Scout folders in "' + OD_STAGING + '/Eagles/<year>".'); return; }
+    var a = afArchiveRows_();
+    var known = {};
+    try { units_().forEach(function (u) { known[Units.label(u.code)] = true; }); } catch (e) {}
+    a.rows.forEach(function (r) { var c = FolderMatch.normUnit(String(r.unit).split(/[\/,;&+]/)[0]); if (c) known[c.toUpperCase()] = true; });
+    var res = ArchiveFolders.match(folders.map(function (x) { var p = ArchiveFolders.parseFolder(x.name); return { id: x.id, name: p.name, unit: p.unit, year: x.year }; }), a.rows);
+    var byId = {};
+    res.forEach(function (x) { if (x.folder) byId[x.folder.id] = x; });
+    var yearFolder = {}, targets = {};
+    var yearOf = function (year) {                            // the council year folder (null when missing)
+      if (yearFolder[year] !== undefined) return yearFolder[year];
+      var yi = root.getFoldersByName(String(year)), yf2 = yi.hasNext() ? yi.next() : null;
+      targets[year] = [];
+      if (yf2) { var ci = yf2.getFolders(); while (ci.hasNext()) targets[year].push(ci.next().getName()); }
+      return (yearFolder[year] = yf2);
+    };
+    var plan = folders.map(function (x) {
+      var m = byId[x.id] || null, fileUnit = '';
+      if (!(m && m.row && m.row.unit) && !ArchiveFolders.parseFolder(x.name).unit) {
+        try {
+          var fi = x.f.getFiles(), files = [];
+          while (fi.hasNext() && files.length < 200) files.push(fi.next());
+          for (var k = 0; k < files.length && !fileUnit; k++) fileUnit = ArchiveFolders.unitFromName(files[k].getName());
+          var docs = files.filter(function (d) { return ArchiveFolders.docRank(d.getName()) >= 2 && d.getSize() <= 2 * 1048576; });
+          for (var d = 0; d < Math.min(2, docs.length) && !fileUnit && Date.now() - started < 150000; d++) fileUnit = ArchiveFolders.unitFromText(ocrText_(docs[d].getBlob()), Object.keys(known));
+        } catch (e) {}
+      }
+      var guessYear = Number(m && m.row && m.row.year) || x.year;
+      yearOf(guessYear);
+      return { x: x, p: ArchiveFolders.placeRecovered(x, m, fileUnit, targets) };
+    });
+    var moves = plan.filter(function (q) { return q.p.move; }), stays = plan.filter(function (q) { return !q.p.move; });
+    if (!moves.length) { ui.alert('Nothing to move.\n\n' + stays.map(function (q) { return q.x.name + ': ' + q.p.why; }).join('\n')); return; }
+    var lines = moves.slice(0, 15).map(function (q) { return q.x.name + '  →  ' + q.p.year + ' / ' + q.p.newName + '   [' + q.p.why + ']'; });
+    if (ui.alert('Move ' + moves.length + ' folder(s)?', lines.join('\n') + (moves.length > 15 ? '\n… ' + (moves.length - 15) + ' more' : '') +
+      (stays.length ? '\n\nLeft where they are (' + stays.length + '):\n' + stays.slice(0, 10).map(function (q) { return q.x.name + ': ' + q.p.why; }).join('\n') : '') +
+      '\n\nEach move is logged on the "' + AF_RENAMES_TAB + '" tab.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+    var ss = SpreadsheetApp.getActive(), log = ss.getSheetByName(AF_RENAMES_TAB);
+    if (!log) { log = ss.insertSheet(AF_RENAMES_TAB); log.getRange(1, 1, 1, 4).setValues([['When', 'Folder ID', 'Old name', 'New name']]).setFontWeight('bold'); }
+    var done = [], failed = [];
+    moves.forEach(function (q) {
+      if (Date.now() - started > AF_BUDGET_MS) return;
+      try {
+        var target = yearOf(q.p.year) || (yearFolder[q.p.year] = root.createFolder(String(q.p.year)));
+        if (q.p.newName !== q.x.name) q.x.f.setName(q.p.newName);
+        q.x.f.moveTo(target);
+        done.push([new Date(), q.x.id, OD_STAGING + '/Eagles/' + q.x.year + '/' + q.x.name, q.p.year + '/' + q.p.newName]);
+      } catch (e) { failed.push(q.x.name + ': ' + (e.message || e)); }
+    });
+    if (done.length) log.getRange(log.getLastRow() + 1, 1, done.length, 4).setValues(done);
+    ui.alert('Moved ' + done.length + ' folder(s).' + (failed.length ? '\nFailed: ' + failed.join('; ') : '') +
+      (done.length + failed.length < moves.length ? '\nOut of time: run it again to carry on.' : '') +
+      '\n\nNext: Archive folders: match (report), then apply, to link them to the Eagle Archive.');
+  } catch (e) { ui.alert(e.message); }
+}
