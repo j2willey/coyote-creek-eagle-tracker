@@ -3,12 +3,15 @@
  * Board of Review. Eagle Tracker → Admin:
  *   Letters of reference: find (report)      asks which years (default 2020-2025), lists the whole shared drive once
  *                                            (Drive REST, fast), and writes the "Letters of Reference" tab: every
- *                                            matching file under those year folders, Delete? ticked, linked to open.
- *   Letters of reference: move ticked to trash   trashes the ticked rows' files (shared-drive trash keeps them 30
- *                                            days); the Result column says what happened. Nothing else is touched.
+ *                                            matching file under those year folders, Delete? ticked, linked to open;
+ *                                            and matching subfolders ("Letters of Recommendation", "LORs"), ticked only
+ *                                            when no files are left in them.
+ *   Letters of reference: move ticked to trash   trashes the ticked rows (shared-drive trash keeps them 30 days); a
+ *                                            folder that still holds files is refused, so nothing kept goes with it.
+ *                                            The Result column says what happened. Nothing else is touched.
  */
 var LOR_TAB = 'Letters of Reference';
-var LOR_HEADERS = ['Delete?', 'File', 'Matched', 'Scout folder', 'Year', 'Subfolder', 'Modified', 'File ID', 'Result'];
+var LOR_HEADERS = ['Delete?', 'File', 'Type', 'Matched', 'Scout folder', 'Year', 'Subfolder', 'Modified', 'File ID', 'Result'];
 
 /** The Scouts folder (scoutsFolderId; the folder above it if that points at a year folder or 202x). -> id */
 function lorRootId_() {
@@ -64,19 +67,32 @@ function menuLettersFind() {
     sh.setFrozenRows(1);
     if (rows.length) {
       sh.getRange(2, 1, rows.length, LOR_HEADERS.length).setValues(rows.map(function (r) {
-        return [true, r.name, r.matched, r.scoutName, r.year, r.path, r.modified, r.id, ''];
+        return [r.kind === 'file' || r.filesInside === 0, r.name, r.kind === 'file' ? 'File' : 'Folder (' + r.filesInside + ' file' + (r.filesInside === 1 ? '' : 's') + ' left)',
+          r.matched, r.scoutName, r.year, r.path, r.modified, r.id, ''];
       }));
       sh.getRange(2, 1, rows.length, 1).insertCheckboxes();
       var link = function (text, url) { var b = SpreadsheetApp.newRichTextValue().setText(text || ''); return text && url ? b.setLinkUrl(url).build() : b.build(); };
-      sh.getRange(2, 2, rows.length, 1).setRichTextValues(rows.map(function (r) { return [link(r.name, 'https://drive.google.com/file/d/' + r.id + '/view')]; }));
-      sh.getRange(2, 4, rows.length, 1).setRichTextValues(rows.map(function (r) { return [link(r.scoutName, r.scoutId ? 'https://drive.google.com/drive/folders/' + r.scoutId : '')]; }));
+      sh.getRange(2, 2, rows.length, 1).setRichTextValues(rows.map(function (r) {
+        return [link(r.name, r.kind === 'file' ? 'https://drive.google.com/file/d/' + r.id + '/view' : 'https://drive.google.com/drive/folders/' + r.id)];
+      }));
+      sh.getRange(2, 5, rows.length, 1).setRichTextValues(rows.map(function (r) { return [link(r.scoutName, r.scoutId ? 'https://drive.google.com/drive/folders/' + r.scoutId : '')]; }));
     }
-    sh.autoResizeColumns(2, 6);
-    ui.alert(rows.length + ' file(s) in ' + ys.join(', ') + ' whose names suggest a letter of reference, on the "' + LOR_TAB + '" tab, all ticked.\n\n' +
-      'Click a name to open the file. Untick any to keep (a project\'s references, other letters), then run "Letters of reference: move ticked to trash". Nothing was deleted.');
+    sh.autoResizeColumns(2, 7);
+    var nFolders = rows.filter(function (r) { return r.kind === 'folder'; }).length;
+    ui.alert((rows.length - nFolders) + ' file(s) and ' + nFolders + ' folder(s) in ' + ys.join(', ') + ' whose names suggest letters of reference, on the "' + LOR_TAB + '" tab.\n\n' +
+      'Files are ticked; folders only when empty. Click a name to open it. Untick any to keep (a project\'s references, other letters), then run "Letters of reference: move ticked to trash". Nothing was deleted.');
   } catch (e) { ui.alert(e.message); }
 }
 
+/** Files (not trashed) in a folder, any depth. */
+function lorFilesLeft_(folder) {
+  var n = 0, fi = folder.getFiles(), sub = folder.getFolders();
+  while (fi.hasNext()) if (!fi.next().isTrashed()) n++;
+  while (sub.hasNext()) { var s = sub.next(); if (!s.isTrashed()) n += lorFilesLeft_(s); }
+  return n;
+}
+
+/** Trashes files first, then folders, so an emptied folder is empty by the time it is checked. */
 function menuLettersTrash() {
   if (!councilAccountOk_()) return;
   var ui = SpreadsheetApp.getUi();
@@ -84,20 +100,27 @@ function menuLettersTrash() {
     var sh = SpreadsheetApp.getActive().getSheetByName(LOR_TAB);
     if (!sh || sh.getLastRow() < 2) { ui.alert('Run "Letters of reference: find (report)" first.'); return; }
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
-    var cTick = head.indexOf('Delete?'), cId = head.indexOf('File ID'), cRes = head.indexOf('Result'), cName = head.indexOf('File');
+    var cTick = head.indexOf('Delete?'), cId = head.indexOf('File ID'), cRes = head.indexOf('Result'), cType = head.indexOf('Type');
     if (cTick < 0 || cId < 0 || cRes < 0) throw new Error('The tab is missing its columns. Run the report again.');
     var vals = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues();
     var todo = [];
     vals.forEach(function (v, i) { if (v[cTick] === true && String(v[cId]).trim() && String(v[cRes]).indexOf('Trashed') !== 0) todo.push(i); });
     if (!todo.length) { ui.alert('No ticked files left to trash.'); return; }
-    if (ui.alert('Move ' + todo.length + ' file(s) to the trash?', 'The shared drive\'s trash keeps them for 30 days, so a mistake can be restored from there.',
+    var isFolderRow = function (i) { return cType >= 0 && /^Folder/.test(String(vals[i][cType])); };
+    todo.sort(function (a, b) { return (isFolderRow(a) ? 1 : 0) - (isFolderRow(b) ? 1 : 0) || a - b; });
+    if (ui.alert('Move ' + todo.length + ' ticked row(s) to the trash?', 'The shared drive\'s trash keeps them for 30 days, so a mistake can be restored from there.',
       ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
     var started = Date.now(), done = 0, failed = 0, left = 0;
     todo.forEach(function (i) {
       if (Date.now() - started > 270000) { left++; return; }
       var res;
       try {
-        var f = DriveApp.getFileById(String(vals[i][cId]).trim());
+        var id = String(vals[i][cId]).trim(), f;
+        if (cType >= 0 && /^Folder/.test(String(vals[i][cType]))) {
+          f = DriveApp.getFolderById(id);
+          var left = f.isTrashed() ? 0 : lorFilesLeft_(f);
+          if (left) throw new Error('the folder still holds ' + left + ' file(s): trash or move them first');
+        } else f = DriveApp.getFileById(id);
         if (f.isTrashed()) res = 'Trashed (already)';
         else { f.setTrashed(true); res = 'Trashed ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'M/d/yyyy'); }
         done++;
