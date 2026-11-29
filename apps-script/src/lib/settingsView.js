@@ -75,7 +75,7 @@ var SettingsView = (function () {
     { id: 'wiring', label: 'Internal wiring (read-only)', who: 'Setup / repair or by hand in the sheet', keys: [
       ['webOrigin', ''], ['trackingTab', ''], ['scheduleSheetId', ''], ['scheduleTab', ''], ['calendarId', ''],
       ['templatesDocId', ''], ['templatesCatalogId', ''], ['intakeFolderId', ''], ['scoutsFolderId', ''], ['inProgressFolder', ''],
-      ['folderReportFolders', ''], ['exceptionsFolder', ''], ['closedFolder', ''], ['formTemplatesFolderId', ''], ['stampsFolderId', ''],
+      ['folderReportFolders', ''], ['oldDriveFolderUrl', ''], ['oldDriveFolders', ''], ['exceptionsFolder', ''], ['closedFolder', ''], ['formTemplatesFolderId', ''], ['stampsFolderId', ''],
       ['eagleArchiveTab', ''], ['councilAppFrom', ''], ['councilVerifiedFrom', ''], ['councilDomain', ''], ['allowProduction', ''],
       ['eborDoneColor', ''], ['svmbcReceivedMark', ''], ['eborSignupUrl', ''], ['reviewSignupUrl', ''],
       ['eborDateColumn', ''], ['eborWhoColumn', ''], ['proposalReviewDateColumn', ''], ['proposalReviewWhoColumn', ''],

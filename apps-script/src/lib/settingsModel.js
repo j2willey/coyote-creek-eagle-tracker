@@ -27,6 +27,8 @@ var SettingsModel = (function () {
     scoutsFolderId: '',           // holds the year folders and `202x` (M3)
     inProgressFolder: '202x',     // subfolder for Scouts still in progress
     folderReportFolders: '',      // folder report scans these subfolders (comma list); blank = 202x + the tracking tab's year
+    oldDriveFolderUrl: '',        // Admin → Old drive: the previous chair's shared folder (link, with its resourcekey) (2026-11-28)
+    oldDriveFolders: 'Eagle Candidates, Eagles',   // its subfolders to compare with the council drive (comma list)
     intakeConfirmDays: 7,         // confirmation link lifetime
     intakePurgeDays: 14,          // unconfirmed submissions purged after this
     maxUploadMB: 20,
