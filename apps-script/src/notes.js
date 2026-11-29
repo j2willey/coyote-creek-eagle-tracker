@@ -55,7 +55,7 @@ function postNote_(rec, line, seedText) {
 /**
  * Cutover / one-time: give every Scout a log. Empty Notes cell → "<date> [Log
  * started]". Existing notes → copied into the log as earlier notes; the cell
- * keeps its text, now linked. Run "Folders: apply report" FIRST so logs land
+ * keeps its text, now linked. Scouts need a linked folder first so logs land
  * in the real folders. Works in batches (Apps Script stops after ~6 min):
  * run again to continue.
  */
@@ -63,7 +63,7 @@ function menuStartLogs() {
   if (!councilAccountOk_()) return;
   var ui = SpreadsheetApp.getUi();
   if (ui.alert('Start a Life to Eagle Log for every Scout?',
-    'Run "Folders: apply report" first (production), so logs go into the existing Scout folders.\n\n' +
+    'Scouts need a linked folder first, so logs go into their existing Scout folders.\n\n' +
     'Empty Notes cells get "[Log started]"; existing notes are copied into the log and the cell becomes a link. ' +
     'Stops after ~4 minutes; run again to continue.', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
   var t0 = Date.now(), made = 0, linked = 0, failed = [], noFolder = [];
@@ -77,7 +77,7 @@ function menuStartLogs() {
     try {
       var rec = Records.get(r.recordId);
       // Never create folders here: a Scout whose folder isn't linked or in 202x (e.g. moved to 2026, not yet
-      // linked by "Folders: apply report") would get a stray new folder.
+      // linked) would get a stray new folder.
       if (!folderForRecord_(rec, false)) { noFolder.push(rec.fields.scout_name); continue; }
       var cellText = String(rec.fields.notes || '').trim();
       if (cellText) {
@@ -94,7 +94,7 @@ function menuStartLogs() {
   ui.alert('Logs started: ' + made + ' new, ' + linked + ' from existing notes.' +
     (failed.length ? '\nProblems (' + failed.length + '):\n' + failed.slice(0, 10).join('\n') : '') +
     (noFolder.length ? '\n\nSkipped, no linked folder (' + noFolder.length + '): ' + noFolder.slice(0, 15).join(', ') +
-      (noFolder.length > 15 ? ', …' : '') + '\nProduction: Folders: apply report. Staging: Folders: create for Scouts without an EBoR date.' : '') +
+      (noFolder.length > 15 ? ', …' : '') + '\nProduction: link their folders first. Staging: Folders: create for Scouts without an EBoR date.' : '') +
     (left - noFolder.length > 0 ? '\n\n' + (left - noFolder.length) + ' Scout(s) still without a log: run it again.'
       : (noFolder.length ? '' : '\n\nEvery Scout has a log.')));
 }

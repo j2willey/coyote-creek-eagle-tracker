@@ -27,8 +27,6 @@ var SettingsModel = (function () {
     scoutsFolderId: '',           // holds the year folders and `202x` (M3)
     inProgressFolder: '202x',     // subfolder for Scouts still in progress
     folderReportFolders: '',      // folder report scans these subfolders (comma list); blank = 202x + the tracking tab's year
-    oldDriveFolderUrl: '',        // Admin → Old drive: the previous chair's shared folder (link, with its resourcekey) (2026-11-28)
-    oldDriveFolders: 'Eagle Candidates, Eagles',   // its subfolders to compare with the council drive (comma list)
     intakeConfirmDays: 7,         // confirmation link lifetime
     intakePurgeDays: 14,          // unconfirmed submissions purged after this
     maxUploadMB: 20,
@@ -80,7 +78,6 @@ var SettingsModel = (function () {
     sessionDays: 14,
     committeeSessionDays: 30,     // sign-ins of Committee tab members last longer (they use the schedule page often)
     councilDomain: '',            // staging/production menu items require an account in this domain, e.g. the Council's (blank = no check)
-    allowProduction: false,       // migration/apply refuses production sheets (not "Test Copy" / "STAGING") unless TRUE
     webOrigin: '',                // e.g. https://<project>.web.app (M2: links in emails)
     onlineBooking: 'Pre-Review Call',   // types Scouts book online; others scheduled the old way. "all" / "none" / list
     reservedForUnits: 'Off',      // reserved slots on the unit page: Off (committee only) | See | Assign. Only Off is built (reserved-slots-design.md)

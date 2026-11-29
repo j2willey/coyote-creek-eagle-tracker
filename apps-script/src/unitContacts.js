@@ -1,6 +1,6 @@
 /**
  * Unit tabs (rules in lib/units.js, Key 3 parsing in lib/key3.js):
- *   Key 3          replaced by Admin → Unit contacts: import Key 3 (never hand-edited; warning-only protection)
+ *   Key 3          replaced by Import Key 3… on the Units page (never hand-edited; warning-only protection)
  *   Unit Contacts  hand-maintained contacts (EBoR Coordinator, Advancement Chair, Other, Exclude…)
  *   Unit Info      one row per unit: Under Review, meeting place/day/time, notes
  */
@@ -101,46 +101,8 @@ function unitInfoNote_() {
 }
 
 function key3Note_(source) {
-  return 'Replaced by Admin → Unit contacts: import Key 3' + (source ? ' (last: ' + source + ')' : '') +
+  return 'Replaced by Import Key 3… on the Units page' + (source ? ' (last: ' + source + ')' : '') +
     '. Do not edit: add or correct contacts on the Unit Contacts tab (Role "Exclude" hides a wrong Key 3 email).';
-}
-
-/**
- * Admin → Unit contacts: import Key 3. Source: a Drive link/ID to the CSV or a Google Sheet (first tab; an .xlsx goes through the Units page),
- * or blank = a tab named "Key 3 paste". Shows the changes, then replaces the Key 3 tab (previous kept, hidden).
- */
-function menuImportKey3() {
-  uncache_('c:units');
-  if (!councilAccountOk_()) return;
-  var ui = SpreadsheetApp.getUi();
-  var ss = SpreadsheetApp.getActive();
-  var resp = ui.prompt('Import Key 3',
-    'Paste the Drive link of the Key 3 file (CSV, or a Google Sheet: first tab is read).\n' +
-    'Leave blank to read a tab named "Key 3 paste".', ui.ButtonSet.OK_CANCEL);
-  if (resp.getSelectedButton() !== ui.Button.OK) return;
-  var src = String(resp.getResponseText() || '').trim(), rows, label;
-  try {
-    if (!src) {
-      var pt = ss.getSheetByName('Key 3 paste');
-      if (!pt) throw new Error('No link given and no "Key 3 paste" tab.');
-      rows = pt.getDataRange().getDisplayValues();
-      label = '"Key 3 paste" tab';
-    } else {
-      var id = (/[-\w]{25,}/.exec(src) || [])[0];
-      if (!id) throw new Error('That does not look like a Drive link or file ID.');
-      var f = DriveApp.getFileById(id);
-      label = f.getName();
-      if (f.getMimeType() === MimeType.GOOGLE_SHEETS) rows = SpreadsheetApp.openById(id).getSheets()[0].getDataRange().getDisplayValues();
-      else if (/csv|text|plain/i.test(f.getMimeType()) || /\.csv$/i.test(label)) rows = Utilities.parseCsv(f.getBlob().getDataAsString());
-      else throw new Error(label + ' is ' + f.getMimeType() + '. Use the CSV, or open it as a Google Sheet first (File → Save as Google Sheets). ' +
-        'An Excel file can be imported on the Units page (Import Key 3…).');
-    }
-  } catch (e) { ui.alert(e.message); return; }
-
-  var plan;
-  try { plan = key3Plan_(rows); } catch (e) { ui.alert('Key 3 import: ' + e.message); return; }
-  if (ui.alert('Import Key 3', key3Summary_(plan, label) + '\n\nReplace the Key 3 tab?', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
-  ui.alert(key3Write_(plan, label));
 }
 
 /**
@@ -156,18 +118,6 @@ function key3Plan_(rows) {
   var d = Key3.diff(old, keep.rows);
   return { rows: keep.rows, fromFile: p.rows.length, skipped: p.skipped, columns: p.columns || {}, carried: carried.carried,
     kept: keep.kept, added: d.added, removed: d.removed };
-}
-
-/** The plan as text (sheet-menu dialog). */
-function key3Summary_(plan, label) {
-  var skipped = Object.keys(plan.skipped).filter(function (k) { return plan.skipped[k]; })
-    .map(function (k) { return k + ': ' + plan.skipped[k]; }).join(', ');
-  var list = function (xs) { return xs.slice(0, 12).join('\n') + (xs.length > 12 ? '\n… ' + (xs.length - 12) + ' more' : ''); };
-  return plan.fromFile + ' contacts from ' + label + (skipped ? ' (skipped ' + skipped + ')' : '') + '.\n\n' +
-    'Added: ' + plan.added.length + (plan.added.length ? '\n' + list(plan.added) : '') + '\n\n' +
-    'Removed: ' + plan.removed.length + (plan.removed.length ? '\n' + list(plan.removed) : '') + '\n\n' +
-    'Units not in this file, kept as they are: ' + (plan.kept.length ? plan.kept.join(', ') : 'none') + '\n' +
-    'Unit Leader addresses carried over: ' + plan.carried;
 }
 
 /** Replace the Key 3 tab with plan.rows (previous kept on a hidden tab). -> message */
@@ -196,7 +146,7 @@ function key3Write_(plan, label) {
 
 function protectKey3_(sh) {
   sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(function (pr) { pr.remove(); });
-  sh.protect().setDescription('Replaced by Admin → Unit contacts: import Key 3').setWarningOnly(true);
+  sh.protect().setDescription('Replaced by Import Key 3… on the Units page').setWarningOnly(true);
 }
 
 /** Units of Scouts on the tracking tab with no contact at all. */

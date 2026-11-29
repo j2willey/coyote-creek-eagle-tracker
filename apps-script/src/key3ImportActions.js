@@ -6,7 +6,7 @@
  *
  *   key3ImportPreview {session, name, rows | csv} -> {summary}
  *   key3ImportApply   {session, name, rows | csv} -> {message}   (sent again: nothing is held between the two)
- * The sheet menu (Admin → Unit contacts: import Key 3) uses the same plan and write (unitContacts.js).
+ * The plan and the write are in unitContacts.js.
  */
 var KEY3_MAX_ROWS = 5000, KEY3_MAX_COLS = 80;
 

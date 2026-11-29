@@ -472,9 +472,7 @@
       ['setup', 'Setup / repair tabs', 'Adds missing tabs, columns and settings after an update (deletes nothing). Run it after each deploy that says so.', 'Run Setup / repair tabs now?'],
       ['templates', 'Templates: add missing tabs', 'Adds a tab to the template Doc for each new email (and creates the Doc if there is none).', 'Add the missing tabs to the template Doc?'],
       ['digest', 'Digest: send now', 'Sends the committee digest now, covering everything since the last one; the next scheduled digest starts from now.', 'Send the digest now?'],
-      ['scheduleCheck', 'Schedule: check against the tracking sheet', 'Links schedule rows to Scouts, fills empty tracking dates, lists differing ones on the "Schedule Check" tab. No emails.', 'Check the schedule against the tracking sheet?'],
       ['purge', 'Intake Queue: purge old unconfirmed', 'Deletes submissions never confirmed (or uploads never finished) older than Settings → intakePurgeDays, with their files. Shows the list first.', ''],
-      ['councilFetch', 'Council applications: fetch linked files', 'For Council application emails whose files were links: fetches them into the Scouts\' folders.', 'Fetch the linked files now?'],
       ['triggers', 'Install sheet triggers', 'Re-creates the edit, change, hourly invite and digest triggers. Only needed after a reset or a new deployment account.', 'Re-install the triggers?']
     ];
     $('sysView').replaceChildren(...SYS.map(([op, label, help, ask]) => {

@@ -12,7 +12,7 @@
  *   adminPeople  {session}                              -> {members, me}   Admin role (lib/people.js)
  *   adminPeopleSave {session, row?, wasEmail?, member}  -> {message, members}   Admin role; add (no row) or update; logged on Activity
  *   adminSystem  {session, op, confirm?}                -> {title, text, needsConfirm?}   Admin role; op: selfCheck | setup | templates | digest |
- *                                                         scheduleCheck | purge (confirm) | councilFetch | triggers
+ *                                                         purge (confirm) | triggers
  */
 function adminRecords_() {
   var eCol = getSettings_().eborDateColumn || 'ebor_date';
@@ -86,13 +86,6 @@ function actionAdminSystem_(req) {
     title = 'Digest: send now';
     try { text = 'Digest: ' + runDigest_({ scheduled: false }).detail + '\n\nSee the Digest Log tab.'; }
     catch (e) { throw userError_('Digest failed: ' + e.message + ' (logged on the Digest Log tab)'); }
-  } else if (op === 'scheduleCheck') {
-    title = 'Schedule: check against the tracking sheet';
-    var r = scheduleCheck_();
-    text = r.rows.length + ' booked session(s).\n' +
-      '• Scout not found / unclear: ' + r.count.notFound + '\n• Linked (Record ID written): ' + r.count.linked + '\n' +
-      '• Tracking date filled in: ' + r.count.filled + '\n• Tracking date DIFFERENT: ' + r.count.differs + '\n• Already the same: ' + r.count.same +
-      '\n\nDetails on the "Schedule Check" tab.';
   } else if (op === 'purge') {
     title = 'Intake Queue: purge old unconfirmed';
     var plan = purgeIntakePlan_();
@@ -101,12 +94,6 @@ function actionAdminSystem_(req) {
       ' days would be deleted (rows and files): ' + plan.ids.join(', ') + '. Unfinished uploads you emailed about are kept.' };
     purgeIntakeRun_(plan.ids);
     text = 'Purged ' + plan.ids.length + ': ' + plan.ids.join(', ') + '.';
-  } else if (op === 'councilFetch') {
-    title = 'Council applications: fetch linked files';
-    if (!digestTriggerInstalled_()) throw userError_('The hourly trigger is not installed for this account: the Formsite emails are in the inbox of the account that owns it.');
-    var f = councilFetchLinks_();
-    text = f.rows + ' row(s) with files not filed. ' + f.filed + ' file(s) fetched from Formsite links.' +
-      (f.problems.length ? '\n\nStill not filed:\n' + f.problems.slice(0, 15).join('\n') : '');
   } else if (op === 'triggers') {
     title = 'Install sheet triggers';
     installTriggers_();

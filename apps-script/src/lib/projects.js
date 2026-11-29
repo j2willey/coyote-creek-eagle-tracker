@@ -37,7 +37,18 @@ var Projects = (function () {
     }).map(function (r) { delete r._i; return r; });
   }
 
-  return { row: row, list: list, order: order, folderUrl: folderUrl };
+  /** A typed date ("6/14/2021", "6/14/21", "2021-06-14") -> 'YYYY-MM-DD'; '' when not a date (older archive rows). */
+  function textYmd(v) {
+    var x = str(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(x);
+    var y, mo, d;
+    if (m) { y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); mo = Number(m[1]); d = Number(m[2]); }
+    else if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(x))) { y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]); }
+    else return '';
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
+  }
+
+  return { row: row, list: list, order: order, folderUrl: folderUrl, textYmd: textYmd };
 })();
 
 if (typeof module !== 'undefined') module.exports = Projects;

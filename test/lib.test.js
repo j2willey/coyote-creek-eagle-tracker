@@ -5,9 +5,7 @@ const require = createRequire(import.meta.url);
 const SettingsModel = require('../apps-script/src/lib/settingsModel.js');
 const MailPlan = require('../apps-script/src/lib/mailPlan.js');
 const SheetModel = require('../apps-script/src/lib/sheetModel.js');
-const MigrationPlan = require('../apps-script/src/lib/migrationPlan.js');
 const SheetKind = require('../apps-script/src/lib/sheetKind.js');
-const { trackingRows } = require('./fixtures.js');
 
 function seq() { let i = 0; return () => ((i++ * 7) % 30) / 30; }
 
@@ -163,53 +161,6 @@ describe('SheetModel', () => {
   });
 });
 
-describe('MigrationPlan', () => {
-  const settings = SettingsModel.parse([]);
-
-  it('plans keys, Record IDs and the new Pre-Review Call section', () => {
-    const p = MigrationPlan.plan(trackingRows(), settings, seq());
-    expect(p.error).toBeUndefined();
-    expect(p.labelRow).toBe(2);
-    expect(p.keyCol).toBe(0);
-    expect(p.machineNames.slice(0, 8)).toEqual(['_key', 'action', 'scout_name', 'unit', 'birth_date', 'female', 'scout_email', 'parent_email']);
-    expect(p.addAction).toEqual({ col: 1, label: 'Action' });
-    expect(SheetModel.findMachineRow([p.machineNames]).keyCol).toBe(0);
-    expect(p.machineNames).toContain('proposal_review.date');
-    expect(p.sectionWrites.map(w => w.key)).toEqual(['beyond_age', 'proposal_not_approved', 'proposal_incomplete',
-      'review_to_book', 'review_booked', 'proposal_revisions', 'proposal_approved', 'app_submitted']);
-    expect(p.insertPreReview).toMatchObject({ beforeRow: 9, labelCol: 2, text: 'Intake Review: To Book' });   // production's old headers are still found (aliases)
-    expect(p.recordWrites.map(w => [w.row, w.section])).toEqual([
-      [6, 'proposal_incomplete'], [7, 'proposal_incomplete'], [10, 'review_to_book'],
-      [14, 'proposal_approved'], [16, 'app_submitted']]);
-    expect(new Set(p.recordWrites.map(w => w.id)).size).toBe(5);
-    expect(p.skipped).toEqual([]);
-    expect(p.warnings).toEqual([]);
-  });
-
-  it('does not add an Action column when the sheet already has one', () => {
-    const rows = trackingRows().map((r, i) => (i === 2 ? ['Action'].concat(r) : [''].concat(r)));
-    const p = MigrationPlan.plan(rows, settings, seq());
-    expect(p.addAction).toBeNull();
-    expect(p.machineNames.slice(0, 3)).toEqual(['_key', 'action', 'scout_name']);
-    expect(p.insertPreReview.labelCol).toBe(2);
-  });
-
-  it('refuses to re-migrate', () => {
-    const rows = trackingRows();
-    rows.splice(2, 0, ['scout_name', '_key']);
-    expect(MigrationPlan.plan(rows, settings).alreadyMigrated).toBe(true);
-  });
-
-  it('errors without a header row', () => {
-    expect(MigrationPlan.plan([['x']], settings).error).toMatch(/Eagle Candidate/);
-  });
-
-  it('warns about missing sections', () => {
-    const rows = trackingRows().filter(r => r[0] !== 'Approved Proposals');
-    const p = MigrationPlan.plan(rows, settings, seq());
-    expect(p.warnings).toContain('Section not found on sheet: proposal_approved');
-  });
-});
 
 const Identity = require('../apps-script/src/lib/identity.js');
 

@@ -147,22 +147,6 @@ function councilAppsToCheck_() {
   return CouncilApp.toCheck(rows, function (d) { return Utilities.formatDate(d, digestTz_(), 'M/d'); });
 }
 
-/** Admin menu: run it now (same rules as the hourly trigger). */
-function menuCouncilApps() {
-  var ui = SpreadsheetApp.getUi();
-  if (!councilAccountOk_()) return;
-  // A menu item runs as whoever clicks it, and GmailApp reads THAT person's inbox. Only the account that owns the
-  // hourly trigger (cc-advancement, which gets the Formsite emails) may run it; triggers are listed per user.
-  if (!digestTriggerInstalled_()) {
-    ui.alert('Run this as the account that owns the hourly trigger (cc-advancement): the Formsite emails are in its inbox, ' +
-      'and this menu reads the inbox of whoever clicks it. Switch to the cc-advancement profile, or let the hourly run do it.');
-    return;
-  }
-  var r = runCouncilApps_();
-  if (r.off) { ui.alert('Off: put a date (YYYY-MM-DD) in Settings → councilAppFrom. Only Formsite emails from that day on are filed.'); return; }
-  ui.alert('Council application emails: ' + r.filed + ' filed, ' + r.nomatch + ' with no matching Scout, ' + r.errors + ' errors.');
-}
-
 /**
  * Files Formsite linked instead of attaching (big submissions): fetch each link into the folder under its planned
  * name. links: [{url, name, label, original}] -> {filed: [names], failed: ['label: file (why)']}. A name already in
@@ -182,60 +166,6 @@ function fetchCouncilLinks_(folder, links) {
       folder.createFile(blob.setName(l.name));
       out.filed.push(l.name);
     } catch (e) { out.failed.push(l.label + ': ' + l.original + ' (' + (e.message || e) + ')'); }
-  });
-  return out;
-}
-
-/**
- * Admin menu → "Council applications: fetch linked files (earlier emails)". For rows on the Council Applications tab
- * with something in "Not attached" (filed before links were fetched, Jim W. 2026-11-09): find the email by its
- * Formsite reference, fetch the linked files into the Scout's folder, update the row and log it. Safe to run again.
- */
-function menuCouncilFetchLinks() {
-  var ui = SpreadsheetApp.getUi();
-  if (!councilAccountOk_()) return;
-  if (!digestTriggerInstalled_()) {
-    ui.alert('Run this as the account that owns the hourly trigger (cc-advancement): the Formsite emails are in its inbox.');
-    return;
-  }
-  var r = councilFetchLinks_();
-  ui.alert('Council applications: ' + r.rows + ' row(s) with files not filed. ' + r.filed + ' file(s) fetched from Formsite links.' +
-    (r.problems.length ? '\n\nStill not filed:\n' + r.problems.slice(0, 15).join('\n') : ''));
-}
-
-function councilFetchLinks_() {
-  var out = { rows: 0, filed: 0, problems: [] };
-  Tabs.read(CouncilApp.TAB).forEach(function (row) {
-    if (!String(row['Not attached'] || '').trim() || !String(row['Ref'] || '').trim()) return;
-    out.rows++;
-    var ref = String(row['Ref']).trim();
-    var msg = null;
-    GmailApp.search(CouncilApp.QUERY + ' "' + ref + '"', 0, 5).forEach(function (t) {
-      t.getMessages().forEach(function (m) { if (!msg && CouncilApp.isMatch(m.getFrom(), m.getSubject()) && CouncilApp.parse(m.getBody()).ref === ref) msg = m; });
-    });
-    if (!msg) { out.problems.push('#' + ref + ': email not found'); return; }
-    var p = CouncilApp.parse(msg.getBody());
-    var atts = msg.getAttachments({ includeInlineImages: false }).map(function (a) { return a.getName(); });
-    var rec = String(row['Record ID'] || '').trim() ? Records.get(String(row['Record ID']).trim()) : null;
-    var folder, links;
-    if (rec) {
-      folder = folderForRecord_(rec, true);
-      links = CouncilApp.plan(p, atts, rec.fields.scout_name, rec.fields.unit, Intake.namePart, Intake.unitPart).links;
-    } else {
-      var m = /\/folders\/([A-Za-z0-9_-]+)/.exec(String(row['Folder'] || ''));
-      if (!m) { out.problems.push('#' + ref + ': no folder'); return; }
-      folder = DriveApp.getFolderById(m[1]);
-      links = CouncilApp.plan(p, atts, 'x', '', Intake.namePart, Intake.unitPart).links
-        .map(function (l) { return Object.assign({}, l, { name: l.original || l.name }); });
-    }
-    var got = fetchCouncilLinks_(folder, links);
-    out.filed += got.filed.length;
-    got.failed.forEach(function (f) { out.problems.push('#' + ref + ' ' + f); });
-    Tabs.update(CouncilApp.TAB, row._row, { 'Files': (Number(row['Files']) || 0) + got.filed.length, 'Not attached': got.failed.join('; ') });
-    if (rec && got.filed.length) {
-      addRecordNote_(rec.recordId, Intake.shortDate(new Date()) + ' [Council] Formsite #' + ref + ': ' + got.filed.length +
-        ' linked file(s) fetched into the folder' + (got.failed.length ? '; still NOT filed: ' + got.failed.join('; ') : ''));
-    }
   });
   return out;
 }
