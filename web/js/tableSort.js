@@ -65,3 +65,11 @@ export function filterRows(rows, q) {
   if (!words.length) return rows;
   return rows.filter(r => { const s = r.join(' ').toLowerCase(); return words.every(w => s.includes(w)); });
 }
+
+/** Per-column filters (Projects tab, 2026-11-28): qs[i] = the words typed under column i; a row stays when each column's
+ *  cell contains every word typed under it. */
+export function filterColumns(rows, qs) {
+  const want = (qs || []).map(q => String(q || '').toLowerCase().split(/\s+/).filter(Boolean));
+  if (!want.some(w => w.length)) return rows;
+  return rows.filter(r => want.every((ws, i) => { const c = String(r[i] == null ? '' : r[i]).toLowerCase(); return ws.every(w => c.includes(w)); }));
+}

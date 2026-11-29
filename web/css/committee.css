@@ -270,6 +270,12 @@ a.eborlink { color: inherit; font-weight: inherit; text-decoration: underline; t
 dialog#emDlg { width: min(40rem, calc(100vw - 32px)); }
 .detbar #detEmail { padding: .3rem .8rem; margin-bottom: .3rem; }
 /* Units page */
+/* Projects tab (2026-11-28): search box, a filter box under each heading, long text cut off (full on hover). */
+.projsearch { flex: 0 1 30rem; }
+table.board.projects tr.filters th { padding-top: 0; }
+table.board.projects input.colfilter { width: 100%; min-width: 5rem; box-sizing: border-box; font-size: .85rem; padding: .15rem .35rem; }
+table.board.projects td.ptext { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
+table.board.projects tr.inreview td:first-child { box-shadow: inset 3px 0 0 #e0a800; }
 /* Units page sheet tables (2026-11-28): dense, long cells cut off (full text on hover). */
 table.board.dense td { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
 table.board.dense td button.linkbtn { color: var(--link); }

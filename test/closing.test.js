@@ -226,16 +226,18 @@ describe('Closing: January archive', () => {
     expect(Closing.folderPath('')).toEqual(['Archive', 'Closed']);
   });
   it('the Closed Archive row has the agreed columns and NO contact details', () => {
-    const full = { ...recs[0], approved: '2025-01-15', ebor: '2025-05-10', folderId: 'FOLDER1',
+    const full = { ...recs[0], approved: '2025-01-15', ebor: '2025-05-10', folderId: 'FOLDER1', project: 'Picnic tables', beneficiary: 'Example Park',
+      projAddress: '100 Park Way',
       scout_email: 'scout@example.org', parent_email: 'parent@example.org', scout_phone: '555-0100', birth: '2008-01-01', birth_date: '2008-01-01',
       bsa_id: '12345678', address: '1 Sample St', notes: 'private log' };
     const row = Closing.archiveRow(full, { stageLabel: k => ({ ebor_paused: 'EBoR Paused' })[k], archivedOn: '2026-01-05' });
     expect(Object.keys(row)).toEqual(Closing.ARCHIVE_HEADERS);
     expect(Closing.ARCHIVE_HEADERS).toEqual(['Record ID', 'Scout', 'Unit', 'Closed', 'Reason', 'Note', 'Closed by', 'Stage before closing',
-      'Proposal approved', 'EBoR date', 'Folder', 'Archived on']);
+      'Proposal approved', 'EBoR date', 'Folder', 'Archived on', 'Project', 'Beneficiary', 'Project location']);
     expect(row).toEqual({ 'Record ID': 'R-1', 'Scout': 'Scout R-1', 'Unit': 'T910', 'Closed': '2025-06-01', 'Reason': 'Withdrew', 'Note': 'family moved',
       'Closed by': 'JW', 'Stage before closing': 'EBoR Paused', 'Proposal approved': '2025-01-15', 'EBoR date': '2025-05-10',
-      'Folder': 'https://drive.google.com/drive/folders/FOLDER1', 'Archived on': '2026-01-05' });
+      'Folder': 'https://drive.google.com/drive/folders/FOLDER1', 'Archived on': '2026-01-05',
+      'Project': 'Picnic tables', 'Beneficiary': 'Example Park', 'Project location': '100 Park Way' });
     const text = JSON.stringify(row);
     ['example.org', '555-0100', '2008-01-01', '12345678', 'Sample St', 'private log'].forEach(x => expect(text).not.toContain(x));
     expect(Closing.ARCHIVE_HEADERS.join(' ')).not.toMatch(/mail|phone|birth|address|BSA/i);

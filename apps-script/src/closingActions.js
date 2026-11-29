@@ -127,12 +127,14 @@ function closeSuggestions_() {
 /** The tracking rows that are Closed, with what the archive and its report need. */
 function closedRecords_() {
   var aCol = approvedDateColumn_(), eCol = String(getSettings_().eborDateColumn || 'ebor_date');
-  return Records.all(['scout_name', 'unit', aCol, eCol, '_folder_id', Closing.COLUMN].filter(String))
+  var pc = projectColumns_();
+  return Records.all(['scout_name', 'unit', aCol, eCol, '_folder_id', Closing.COLUMN, pc.project, pc.beneficiary, pc.address].filter(String))
     .filter(function (r) { return r.section === Closing.SECTION; })
     .map(function (r) {
       return { recordId: r.recordId, section: r.section, scout_name: String(r.scout_name || '').trim(), unit: String(r.unit || '').trim(),
         closed: Closing.parseClosed(r[Closing.COLUMN]), approved: aCol ? (Intake.dateKey(r[aCol]) || '') : '', ebor: Intake.dateKey(r[eCol]) || '',
-        folderId: String(r._folder_id || '').trim() };
+        folderId: String(r._folder_id || '').trim(), project: pc.project ? String(r[pc.project] || '').trim() : '',
+        beneficiary: pc.beneficiary ? String(r[pc.beneficiary] || '').trim() : '', projAddress: pc.address ? String(r[pc.address] || '').trim() : '' };
     });
 }
 

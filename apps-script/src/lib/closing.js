@@ -203,7 +203,7 @@ var Closing = (function () {
   /** The "Closed Archive" tab. No contact details on purpose (no emails, phones, birth date, address, BSA ID): minors'
    *  records kept long-term; the Scout's folder holds the paperwork. */
   var ARCHIVE_HEADERS = ['Record ID', 'Scout', 'Unit', 'Closed', 'Reason', 'Note', 'Closed by', 'Stage before closing',
-    'Proposal approved', 'EBoR date', 'Folder', 'Archived on'];
+    'Proposal approved', 'EBoR date', 'Folder', 'Archived on', 'Project', 'Beneficiary', 'Project location'];   // project: Projects search (2026-11-28)
 
   /** Settings closedFolder ("Archive/Closed") -> ['Archive', 'Closed'] (under the Scouts folder); blank = the default. */
   function folderPath(setting) {
@@ -253,6 +253,9 @@ var Closing = (function () {
     o['EBoR date'] = str(rec.ebor);
     o['Folder'] = str(rec.folderId) ? 'https://drive.google.com/drive/folders/' + str(rec.folderId) : '';
     o['Archived on'] = str(ctx && ctx.archivedOn);
+    o['Project'] = str(rec.project);
+    o['Beneficiary'] = str(rec.beneficiary);
+    o['Project location'] = str(rec.projAddress);   // where the project is (the beneficiary's), never the Scout's address
     return o;
   }
 

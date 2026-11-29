@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortTable, filterRows, cellKey, unitCode } from '../web/js/tableSort.js';
+import { sortTable, filterRows, filterColumns, cellKey, unitCode } from '../web/js/tableSort.js';
 
 const col = (rows, i = 0) => rows.map(r => r[i]);
 
@@ -27,5 +27,14 @@ describe('tableSort (Units page sheet tables, 2026-11-28)', () => {
   });
   it('unit codes match the server (Units.code)', () => {
     expect(['Troop 0999', 'T999', 'c 917', 'Crew 917', 'Pack 1', 'x'].map(unitCode)).toEqual(['t999', 't999', 'c917', 'c917', 'p1', '']);
+  });
+});
+
+describe('filterColumns (Projects tab, 2026-11-28)', () => {
+  const rows = [['T999', 'Scout_1', 'Picnic tables'], ['T998', 'Scout_2', 'Picnic shelter'], ['T999', 'Scout_3', 'Book shelves']];
+  it('each column narrows by its own words', () => {
+    expect(filterColumns(rows, ['t999', '', 'picnic'])).toEqual([rows[0]]);
+    expect(filterColumns(rows, ['', '', 'shel'])).toEqual([rows[1], rows[2]]);
+    expect(filterColumns(rows, ['', '', ''])).toBe(rows);
   });
 });
