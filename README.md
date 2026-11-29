@@ -101,6 +101,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     stageActions.js       dashboard row actions per stage (dates recorded, row move, email, column filled when sent)
     proposalOutcome.js    Review outcome: initials (AB, CD → AB&CD), signed file name, Archive plan, dates, dashboard counts
     reminders.js          EBoR reminder (4.3.c): which boards are due, board list text
+    oldDrive.js           old drive vs council drive: content (MD5) matching, folder pairing, what to copy where
     archiveFolders.js     Eagle Archive ↔ Scout folders: unit from folder / file names / document text, pairing (name, unit, EBoR year), report groups
     projects.js           Projects tab: current + Eagle Archive + Closed Archive projects in one list, default order
     closing.js            Closed records: reasons, close / reopen plans, the _closed cell, "Close?" suggestions, January archive rows (no contact details), closures by reason
@@ -163,6 +164,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     notes.js              Life to Eagle Log
     triggers.js           installable edit/change triggers (Action column, notes, names, Intake Queue, cache clearing)
     folders.js            cutover: folder report + apply, mock folders
+    oldDriveActions.js    previous chair's Drive (link-shared) vs the council drive: compare report, copy missing (Drive REST + resource keys)
     archiveFolderActions.js  Eagle Archive ↔ year folders: resumable scan, "Archive Folder Match" report, apply (link only)
     anonymizeStaging.js   Admin → Anonymize this STAGING sheet
     councilAppActions.js  hourly: file Council Formsite application emails into Scout folders; Council Applications tab
@@ -217,6 +219,16 @@ inside functions (`test/gas-load.test.js` checks this and that every entry point
   (Unit | Under Review | … ; any mark in a column titled "Under Review" / "…restrict…" = under review), Unit Contacts,
   Key 3, Activity, Digest Log, Outbox, Unit Requests, Stats History (past years for the Stats page), Closed Archive (January archive of Closed records), `_Sessions` (hidden). The **Eagle Archive** tab (past years' Eagles) is not made by Setup / repair: it began as a copy of the tracking tab, and the January archive creates it from the tracking tab's header rows when it is missing. Setup / repair tabs adds missing tabs,
   columns, Settings keys and sections, and never deletes anything.
+- **Old drive → council drive** (2026-11-28; Admin → Old drive: …; `lib/oldDrive.js`, `oldDriveActions.js`): finds what never
+  made it from the previous chair's Drive into the council shared drive. Settings `oldDriveFolderUrl` = the old folder's link
+  (shared "anyone with the link"; its `resourcekey` is used), `oldDriveFolders` = its subfolders to compare (default "Eagle
+  Candidates, Eagles"). **compare (report)** reads them (resumable; hidden `_Old Drive Scan`), lists the whole council shared
+  drive, and writes **Old Drive Compare**: one row per Scout folder (year folders walked through), Not there / Partly there /
+  All there / Empty. Files match by **content** (Drive's MD5), so renamed or misspelled folders still count; Docs / Sheets by
+  name + type. Each old folder pairs with the council folder holding most of its files (a common form counts less; the names
+  must be alike or more than half its files found there). **copy missing (ticked rows)**: into the paired folder (missing
+  subfolders created there), else `Recovered from old drive/<old path>` at the top of the Scouts folder; files whose owner
+  turned off copying, shortcuts and Forms are listed, not copied. Resumable; never overwrites, renames, moves or deletes.
 - **Eagle Archive folder links** (2026-11-28; Admin → Archive folders: …; `lib/archiveFolders.js`, `archiveFolderActions.js`):
   **match (report)** reads the Scout folders in the EBoR year folders (2020, 2021, …, up to the archive's newest year;
   resumable, kept on the hidden `_Archive Folder Scan` tab; a folder name without a unit gets it from its files' names, then
@@ -291,6 +303,7 @@ The production cutover steps (folders, logs, Unit Info highlight, protections) a
 | `templatesDocId` | | Email template Doc; blank = built-in wording |
 | `trackingTab`, `scheduleSheetId`, `scheduleTab` | Eagle Tracker, , Schedule | Where the data is |
 | `intakeFolderId`, `scoutsFolderId`, `inProgressFolder`, `folderReportFolders` | , , 202x, | Drive folders |
+| `oldDriveFolderUrl`, `oldDriveFolders` | , Eagle Candidates, Eagles | Admin → Old drive: the previous chair's shared folder (link) and the subfolders to compare |
 | `webOrigin` | | Base URL of the pages (links in emails) |
 | `onlineBooking` | Pre-Review Call | Types Scouts book online (`all`, `none`, or a list) |
 | `bookingLeadHours`, `reviewLeadHours`, `eborLeadHours`, `cancelCutoffHours` | 48, 48, 336, 24 | Online booking/cancel cutoffs (a session's own Lead (h) replaces the booking cutoff) |
