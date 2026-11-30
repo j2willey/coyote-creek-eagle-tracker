@@ -1,6 +1,6 @@
 /**
  * Dashboard Projects tab (Jim W., 2026-11-28; rules in lib/projects.js).
- *   projectSearch {session}  committee -> {rows: [Projects.row...], counts: {current, eagle, closed}}
+ *   projectSearch {session}  committee -> {rows: [Projects.row...] (each with ld: Lien Doan unit), counts: {current, eagle, closed}}
  * Read-only. Eagle Archive rows link their folder through the hidden _folder_id column (set by hand, or carried over
  * from the tracking row by the January archive).
  */
@@ -80,6 +80,9 @@ function actionProjectSearch_(req) {
     });
   } catch (e) { /* no Closed Archive tab yet */ }
   var rows = Projects.list(current, eagles, closed);
+  var ld = readTabOrEmpty_(UNIT_INFO_TAB).filter(function (u) { return u['Lien Doan'] === true || /^(true|yes|x)$/i.test(String(u['Lien Doan'] || '').trim()); })
+    .map(function (u) { return Units.code(u['Unit']); }).filter(String);
+  Projects.markLd(rows, ld, Units.codes);
   var n = function (k) { return rows.filter(function (r) { return r.source === k; }).length; };
   return { rows: rows, counts: { current: n('current'), eagle: n('eagle'), closed: n('closed') } };
 }

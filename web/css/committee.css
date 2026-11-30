@@ -280,6 +280,10 @@ table.board.projects td.ptype { max-width: 12rem; }
 table.board.projects td.ptype.hastip { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 table.board.projects td.ptype.hastip:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 table.board.projects th.dragcol { cursor: grab; }
+table.board.projects th.dragcol:has(label.ldbox) { white-space: nowrap; }
+table.board.projects label.ldbox { display: inline-flex; align-items: center; gap: .2rem; margin-left: .45rem; font-size: .8rem; font-weight: 600;
+  color: var(--muted); cursor: pointer; white-space: nowrap; }
+table.board.projects label.ldbox input { width: auto; min-width: 0; margin: 0; padding: 0; }
 table.board.projects th.dragging { opacity: .45; }
 table.board.projects th.dropto { box-shadow: inset 3px 0 0 var(--link); }
 .tipbubble { position: fixed; z-index: 50; padding: .5rem .7rem; border-radius: 6px; background: #222; color: #fff; font-size: .85rem;

@@ -207,14 +207,14 @@
     // columns for this visit (a reload brings back the default order); sorting holds while searching and filtering.
     const PCOLS = ['Unit', 'Project type', 'Scout', 'Project title', 'Beneficiary', 'Beneficiary address', 'Proposal approved', 'Status'];
     const PUNIT = 0, PTYPE = 1, PSCOUT = 2, PAPPROVED = 6, PSTATUS = 7;
-    let proj = null, projLoading = null, projQ = '', projCol = PCOLS.map(() => ''), projSort = null, projOrder = PCOLS.map((_, i) => i);
+    let proj = null, projLoading = null, projQ = '', projCol = PCOLS.map(() => ''), projSort = null, projOrder = PCOLS.map((_, i) => i), projLD = false;
     const longDate = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? +m[2] + '/' + +m[3] + '/' + m[1] : ''; };
     function loadProjects() {
       projLoading = projLoading || api('projectSearch', { session }).then(r => {
         proj = { counts: r.counts, rows: r.rows.map(x => Object.assign(
           // index 8 (never shown): the description, so the search box finds words in it too
           [x.unit, x.type || '', x.name, x.project, x.beneficiary, x.address, longDate(x.approved), x.inReview ? 'In review · ' + x.status : x.status, x.desc || ''],
-          { folder: x.folder, inReview: x.inReview, desc: x.desc || '' })) };
+          { folder: x.folder, inReview: x.inReview, desc: x.desc || '', ld: !!x.ld })) };
       }).finally(() => { projLoading = null; });
       return projLoading;
     }
@@ -265,6 +265,11 @@
         const b = el('button', { type: 'button', className: 'sortbtn', title: 'Sort by ' + h + ' (click again to reverse). Drag to move the column.' }, h, arrow);
         b.onclick = () => { projSort = projSort && projSort.col === i ? { col: i, dir: -projSort.dir } : { col: i, dir: i === PAPPROVED ? -1 : 1 }; body(); };
         const th = el('th', { draggable: true, className: 'dragcol' }, b);
+        if (i === PUNIT) {                                        // LD: only Lien Doan units (Unit Info's "Lien Doan" check box)
+          const cb = el('input', { type: 'checkbox', checked: projLD, ariaLabel: 'Lien Doan units only' });
+          cb.addEventListener('change', () => { projLD = cb.checked; body(); });
+          th.append(el('label', { className: 'ldbox', title: 'Show only Lien Doan units (marked in Unit Info)', draggable: false }, cb, 'LD'));
+        }
         th.addEventListener('dragstart', (e) => { dragFrom = pos; th.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', h); });
         th.addEventListener('dragend', () => { th.classList.remove('dragging'); });
         th.addEventListener('dragover', (e) => { if (dragFrom === null) return; e.preventDefault(); th.classList.add('dropto'); });
@@ -285,14 +290,14 @@
       });
       const tbody = el('tbody');
       const reset = el('button', { type: 'button', className: 'linkbtn', textContent: 'Clear search' });
-      reset.onclick = () => { projQ = ''; projCol = PCOLS.map(() => ''); projSort = null; renderProjects(); };
+      reset.onclick = () => { projQ = ''; projCol = PCOLS.map(() => ''); projSort = null; projLD = false; renderProjects(); };
       function body() {
         hideTip();
-        let rows = filterColumns(filterRows(proj.rows, projQ), projCol);
+        let rows = filterColumns(filterRows(projLD ? proj.rows.filter(r => r.ld) : proj.rows, projQ), projCol);
         if (projSort) rows = sortTable(rows, projSort.col, projSort.dir, projSort.col === PUNIT);
         heads.forEach(h => { const on = projSort && projSort.col === h.col; h.b.classList.toggle('on', !!on); h.arrow.textContent = on ? (projSort.dir === 1 ? ' ▲' : ' ▼') : ''; });
         count.textContent = (rows.length === proj.rows.length ? proj.rows.length : rows.length + ' of ' + proj.rows.length) + ' projects';
-        reset.hidden = !projQ && !projCol.some(Boolean) && !projSort;
+        reset.hidden = !projQ && !projCol.some(Boolean) && !projSort && !projLD;
         const shown = rows.slice(0, 400);
         tbody.replaceChildren(...shown.map(r => el('tr', { className: r.inReview ? 'inreview' : '' }, ...projOrder.map(i => projCell(r, i)))),
           ...(rows.length > shown.length ? [el('tr', {}, el('td', { colSpan: PCOLS.length, className: 'muted',
@@ -304,7 +309,7 @@
         el('p', { className: 'hint' }, 'Every project the tracker knows: ' + c.current + ' current Scouts, ' + c.eagle + ' past Eagles (Eagle Archive), ' + c.closed +
           ' closed records. Proposals not approved yet come first, then the newest approvals. Type in the search box (every column) or under a heading ' +
           '(that column only); every word must match. Click a heading to sort (the sort holds while you search); drag a heading to move its column ' +
-          '(a reload puts them back). Point at a project type to read the description; the search box looks in descriptions too. A Scout\'s name opens the folder when the tracker has it.'),
+          '(a reload puts them back). Tick LD by Unit for Lien Doan units only. Point at a project type to read the description; the search box looks in descriptions too. A Scout\'s name opens the folder when the tracker has it.'),
         el('p', { className: 'tblbar' }, search, count, reset),
         el('div', { className: 'boardwrap' }, el('table', { className: 'board projects' },
           el('thead', {}, el('tr', {}, ...heads.map(h => h.th)), el('tr', { className: 'filters' }, ...filters)), tbody)));
