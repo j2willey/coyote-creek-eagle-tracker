@@ -205,7 +205,7 @@
     // ---------- Projects tab (2026-11-28; lib/projects.js): search past and current projects for repeats / borrowing ----------
     // 2026-11-29: Project type column (Proposal approved moved after it; EBoR date after Scout) (hover for the proposal's description); headings can be dragged to reorder the
     // columns for this visit (a reload brings back the default order); sorting holds while searching and filtering.
-    const PCOLS = ['Unit', 'Project type', 'Proposal approved', 'Scout', 'EBoR date', 'Project title', 'Beneficiary', 'Beneficiary address', 'Status'];
+    const PCOLS = ['Unit #', 'Project type', 'Proposal approved', 'Scout', 'EBoR date', 'Project title', 'Beneficiary', 'Beneficiary address', 'Status'];
     const PUNIT = 0, PTYPE = 1, PAPPROVED = 2, PSCOUT = 3, PEBOR = 4, PSTATUS = 8, PDATES = [PAPPROVED, PEBOR];
     let proj = null, projLoading = null, projQ = '', projCol = PCOLS.map(() => ''), projSort = null, projOrder = PCOLS.map((_, i) => i), projLD = false;
     const longDate = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? +m[2] + '/' + +m[3] + '/' + m[1] : ''; };
@@ -269,7 +269,7 @@
         if (i === PUNIT) {                                        // LD: only Lien Doan units (Unit Info's "Lien Doan" check box)
           const cb = el('input', { type: 'checkbox', checked: projLD, ariaLabel: 'Lien Doan units only' });
           cb.addEventListener('change', () => { projLD = cb.checked; body(); });
-          th.append(el('label', { className: 'ldbox', title: 'Show only Lien Doan units (marked in Unit Info)', draggable: false }, cb, 'LD'));
+          th.append(el('label', { className: 'ldbox', title: 'Show only Lien Doan units (marked in Unit Info)', draggable: false }, cb, 'Lien Doan'));
         }
         th.addEventListener('dragstart', (e) => { dragFrom = pos; th.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', h); });
         th.addEventListener('dragend', () => { th.classList.remove('dragging'); });
@@ -310,7 +310,7 @@
         el('p', { className: 'hint' }, 'Every project the tracker knows: ' + c.current + ' current Scouts, ' + c.eagle + ' past Eagles (Eagle Archive), ' + c.closed +
           ' closed records. Proposals not approved yet come first, then the newest approvals. Type in the search box (every column) or under a heading ' +
           '(that column only); every word must match. Click a heading to sort (the sort holds while you search); drag a heading to move its column ' +
-          '(a reload puts them back). Tick LD by Unit for Lien Doan units only. Point at a project type to read the description; the search box looks in descriptions too. A Scout\'s name opens the folder when the tracker has it.'),
+          '(a reload puts them back). Tick Lien Doan under Unit # for Lien Doan units only. Point at a project type to read the description; the search box looks in descriptions too. A Scout\'s name opens the folder when the tracker has it.'),
         el('p', { className: 'tblbar' }, search, count, reset),
         el('div', { className: 'boardwrap' }, el('table', { className: 'board projects' },
           el('thead', {}, el('tr', {}, ...heads.map(h => h.th)), el('tr', { className: 'filters' }, ...filters)), tbody)));
