@@ -29,6 +29,14 @@ describe('Projects.row (2026-11-29)', () => {
   });
 });
 
+describe('Projects.markLd (2026-11-29)', () => {
+  it('marks rows whose unit (any of several) is a Lien Doan unit', () => {
+    const codesOf = (u) => String(u).split(/\s+/).filter(Boolean).map(x => x.toLowerCase());
+    const rows = Projects.markLd([{ unit: 'T999' }, { unit: 'C998 T997' }, { unit: '' }], ['t997'], codesOf);
+    expect(rows.map(r => r.ld)).toEqual([false, true, false]);
+  });
+});
+
 describe('Projects.textYmd (older archive rows hold typed dates)', () => {
   it('reads M/D/YYYY, M/D/YY and ISO', () => {
     expect(['6/14/2021', '6/14/21', '2021-06-14', '13/1/2021', 'soon'].map(Projects.textYmd)).toEqual(['2021-06-14', '2021-06-14', '2021-06-14', '', '']);

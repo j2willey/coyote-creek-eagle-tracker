@@ -4,7 +4,8 @@
  * the Eagle Archive (past years' Eagles, back to 2020) and the Closed Archive. Pure: rows in, rows out.
  *   row: {unit, name, folder (Drive URL or ''), project, beneficiary, address, approved ('YYYY-MM-DD' or ''), status,
  *         inReview (proposal not approved yet), source: 'current' | 'eagle' | 'closed',
- *         type, desc: the generic project type and the proposal's description (columns survey_type, survey_desc; '' when none)}
+ *         type, desc: the generic project type and the proposal's description (columns survey_type, survey_desc; '' when none),
+ *         ld: true when any of the row's units is a Lien Doan unit (Unit Info's "Lien Doan" check box; see markLd)}
  * Default order: proposals still in review first (they are the ones to check), then by Proposal approved, newest
  * first; no approval date last.
  */
@@ -49,7 +50,18 @@ var Projects = (function () {
     return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
   }
 
-  return { row: row, list: list, order: order, folderUrl: folderUrl, textYmd: textYmd };
+  /**
+   * Marks rows whose unit cell names a Lien Doan unit. ldCodes: unit codes ('t230', 'c817'); codesOf: the unit cell ->
+   * its unit codes (Units.codes). A Scout in two units counts when either one is.
+   */
+  function markLd(rows, ldCodes, codesOf) {
+    var set = {};
+    (ldCodes || []).forEach(function (c) { if (c) set[c] = true; });
+    (rows || []).forEach(function (r) { r.ld = (codesOf(r.unit) || []).some(function (c) { return !!set[c]; }); });
+    return rows;
+  }
+
+  return { row: row, list: list, order: order, folderUrl: folderUrl, textYmd: textYmd, markLd: markLd };
 })();
 
 if (typeof module !== 'undefined') module.exports = Projects;
