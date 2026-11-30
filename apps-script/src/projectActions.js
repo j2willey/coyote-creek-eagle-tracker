@@ -53,21 +53,21 @@ function projectColumns_() {
 
 function actionProjectSearch_(req) {
   committeeMe_(req.session);
-  var s = getSettings_(), pc = projectColumns_(), aCol = approvedDateColumn_();
+  var s = getSettings_(), pc = projectColumns_(), aCol = approvedDateColumn_(), eCol = String(s.eborDateColumn || 'ebor_date');
   var inReview = Board.TABS[0].sections;                       // the Proposals tab's stages: not approved yet
-  var current = Records.all(['scout_name', 'unit', '_folder_id', aCol, pc.project, pc.beneficiary, pc.address, 'survey_type', 'survey_desc'].filter(String))
+  var current = Records.all(['scout_name', 'unit', '_folder_id', aCol, eCol, pc.project, pc.beneficiary, pc.address, 'survey_type', 'survey_desc'].filter(String))
     .filter(function (r) { return r.section && String(r.scout_name || '').trim(); })
     .map(function (r) {
       return { recordId: r.recordId, unit: r.unit, name: r.scout_name, folder: r._folder_id, project: pc.project ? r[pc.project] : '',
         beneficiary: pc.beneficiary ? r[pc.beneficiary] : '', address: pc.address ? r[pc.address] : '',
-        approved: aCol ? Intake.dateKey(r[aCol]) || '' : '', status: SettingsModel.sectionLabel(s, r.section),
+        approved: aCol ? Intake.dateKey(r[aCol]) || '' : '', ebor: Intake.dateKey(r[eCol]) || '', status: SettingsModel.sectionLabel(s, r.section),
         inReview: inReview.indexOf(r.section) >= 0, source: 'current', type: r.survey_type, desc: r.survey_desc };
     });
   var eagles = [];
   try {
     eagles = eagleArchiveRows_().rows.map(function (r) {
       return { recordId: /^#/.test(r.ref) ? '' : r.ref, unit: r.unit, name: r.name, folder: r.folderId, project: r.project, beneficiary: r.beneficiary,
-        address: r.address, approved: r.approved, status: 'Eagle' + (r.year ? ' ' + r.year : ''), source: 'eagle', type: r.type, desc: r.desc };
+        address: r.address, approved: r.approved, ebor: r.ebor, status: 'Eagle' + (r.year ? ' ' + r.year : ''), source: 'eagle', type: r.type, desc: r.desc };
     });
   } catch (e) { console.warn('projectSearch archive: ' + e); }
   var closed = [];

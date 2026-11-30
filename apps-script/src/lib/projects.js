@@ -2,7 +2,7 @@
  * Projects (Jim W., 2026-11-28): the dashboard's Projects tab, to spot a Scout redoing a project his unit already did,
  * or borrowing another Scout's. Every project the tool knows: current records (any stage, proposals in review included),
  * the Eagle Archive (past years' Eagles, back to 2020) and the Closed Archive. Pure: rows in, rows out.
- *   row: {unit, name, folder (Drive URL or ''), project, beneficiary, address, approved ('YYYY-MM-DD' or ''), status,
+ *   row: {unit, name, folder (Drive URL or ''), project, beneficiary, address, approved ('YYYY-MM-DD' or ''), ebor (same), status,
  *         inReview (proposal not approved yet), source: 'current' | 'eagle' | 'closed',
  *         type, desc: the generic project type and the proposal's description (columns survey_type, survey_desc; '' when none),
  *         ld: true when any of the row's units is a Lien Doan unit (Unit Info's "Lien Doan" check box; see markLd)}
@@ -15,7 +15,8 @@ var Projects = (function () {
 
   function row(o) {
     return { unit: str(o.unit), name: str(o.name), folder: folderUrl(o.folder), project: str(o.project), beneficiary: str(o.beneficiary),
-      address: str(o.address), approved: /^\d{4}-\d{2}-\d{2}$/.test(str(o.approved)) ? str(o.approved) : '', status: str(o.status),
+      address: str(o.address), approved: /^\d{4}-\d{2}-\d{2}$/.test(str(o.approved)) ? str(o.approved) : '',
+      ebor: /^\d{4}-\d{2}-\d{2}$/.test(str(o.ebor)) ? str(o.ebor) : '', status: str(o.status),
       inReview: !!o.inReview, source: o.source || 'current', recordId: str(o.recordId), type: str(o.type), desc: str(o.desc) };
   }
 
