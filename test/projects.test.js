@@ -22,6 +22,13 @@ describe('Projects (dashboard Projects tab, 2026-11-28)', () => {
   });
 });
 
+describe('Projects.row (2026-11-29)', () => {
+  it('carries the project type and description', () => {
+    expect(Projects.row({ name: 'Scout_1', project: 'Benches', type: ' Benches ', desc: 'Two  cedar benches' })).toMatchObject({ type: 'Benches', desc: 'Two cedar benches' });
+    expect(Projects.row({ name: 'Scout_1' })).toMatchObject({ type: '', desc: '' });
+  });
+});
+
 describe('Projects.textYmd (older archive rows hold typed dates)', () => {
   it('reads M/D/YYYY, M/D/YY and ISO', () => {
     expect(['6/14/2021', '6/14/21', '2021-06-14', '13/1/2021', 'soon'].map(Projects.textYmd)).toEqual(['2021-06-14', '2021-06-14', '2021-06-14', '', '']);
