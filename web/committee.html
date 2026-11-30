@@ -203,17 +203,18 @@
     }
 
     // ---------- Projects tab (2026-11-28; lib/projects.js): search past and current projects for repeats / borrowing ----------
-    // 2026-11-29: Project type column (hover for the proposal's description); headings can be dragged to reorder the
+    // 2026-11-29: Project type column (Proposal approved moved after it; EBoR date after Scout) (hover for the proposal's description); headings can be dragged to reorder the
     // columns for this visit (a reload brings back the default order); sorting holds while searching and filtering.
-    const PCOLS = ['Unit', 'Project type', 'Scout', 'Project title', 'Beneficiary', 'Beneficiary address', 'Proposal approved', 'Status'];
-    const PUNIT = 0, PTYPE = 1, PSCOUT = 2, PAPPROVED = 6, PSTATUS = 7;
+    const PCOLS = ['Unit', 'Project type', 'Proposal approved', 'Scout', 'EBoR date', 'Project title', 'Beneficiary', 'Beneficiary address', 'Status'];
+    const PUNIT = 0, PTYPE = 1, PAPPROVED = 2, PSCOUT = 3, PEBOR = 4, PSTATUS = 8, PDATES = [PAPPROVED, PEBOR];
     let proj = null, projLoading = null, projQ = '', projCol = PCOLS.map(() => ''), projSort = null, projOrder = PCOLS.map((_, i) => i), projLD = false;
     const longDate = (ymd) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? +m[2] + '/' + +m[3] + '/' + m[1] : ''; };
     function loadProjects() {
       projLoading = projLoading || api('projectSearch', { session }).then(r => {
         proj = { counts: r.counts, rows: r.rows.map(x => Object.assign(
-          // index 8 (never shown): the description, so the search box finds words in it too
-          [x.unit, x.type || '', x.name, x.project, x.beneficiary, x.address, longDate(x.approved), x.inReview ? 'In review · ' + x.status : x.status, x.desc || ''],
+          // index 9 (never shown): the description, so the search box finds words in it too
+          [x.unit, x.type || '', longDate(x.approved), x.name, longDate(x.ebor), x.project, x.beneficiary, x.address,
+            x.inReview ? 'In review · ' + x.status : x.status, x.desc || ''],
           { folder: x.folder, inReview: x.inReview, desc: x.desc || '', ld: !!x.ld })) };
       }).finally(() => { projLoading = null; });
       return projLoading;
@@ -243,7 +244,7 @@
         }
         return td;
       }
-      if (i === PAPPROVED) return el('td', { className: 'num', textContent: v });
+      if (PDATES.includes(i)) return el('td', { className: 'num', textContent: v });
       if (i === PSTATUS) return el('td', { className: 'muted', textContent: v });
       if (i === PUNIT) return el('td', { textContent: v });
       return el('td', { className: 'ptext', textContent: v, title: v.length > 40 ? v : '' });
@@ -263,8 +264,8 @@
       const heads = projOrder.map((i, pos) => {
         const h = PCOLS[i], arrow = el('span', { className: 'arrow' });
         const b = el('button', { type: 'button', className: 'sortbtn', title: 'Sort by ' + h + ' (click again to reverse). Drag to move the column.' }, h, arrow);
-        b.onclick = () => { projSort = projSort && projSort.col === i ? { col: i, dir: -projSort.dir } : { col: i, dir: i === PAPPROVED ? -1 : 1 }; body(); };
-        const th = el('th', { draggable: true, className: 'dragcol' }, b);
+        b.onclick = () => { projSort = projSort && projSort.col === i ? { col: i, dir: -projSort.dir } : { col: i, dir: PDATES.includes(i) ? -1 : 1 }; body(); };
+        const th = el('th', { draggable: true, className: 'dragcol' + (PDATES.includes(i) ? ' num' : '') }, b);
         if (i === PUNIT) {                                        // LD: only Lien Doan units (Unit Info's "Lien Doan" check box)
           const cb = el('input', { type: 'checkbox', checked: projLD, ariaLabel: 'Lien Doan units only' });
           cb.addEventListener('change', () => { projLD = cb.checked; body(); });

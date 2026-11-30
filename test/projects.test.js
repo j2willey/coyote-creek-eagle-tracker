@@ -25,7 +25,9 @@ describe('Projects (dashboard Projects tab, 2026-11-28)', () => {
 describe('Projects.row (2026-11-29)', () => {
   it('carries the project type and description', () => {
     expect(Projects.row({ name: 'Scout_1', project: 'Benches', type: ' Benches ', desc: 'Two  cedar benches' })).toMatchObject({ type: 'Benches', desc: 'Two cedar benches' });
-    expect(Projects.row({ name: 'Scout_1' })).toMatchObject({ type: '', desc: '' });
+    expect(Projects.row({ name: 'Scout_1' })).toMatchObject({ type: '', desc: '', ebor: '' });
+    expect(Projects.row({ name: 'Scout_1', ebor: '2026-05-02' }).ebor).toBe('2026-05-02');
+    expect(Projects.row({ name: 'Scout_1', ebor: 'TBD' }).ebor).toBe('');
   });
 });
 
