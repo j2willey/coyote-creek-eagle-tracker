@@ -48,6 +48,7 @@
         <div class="detbar">
           <div class="obtabs" role="tablist" id="detTabs"></div>
           <span><button type="button" id="detFiles" title="Add files for this Scout (e.g. a Proposal they emailed): filed like a Scout upload">📎 Add files…</button>
+          <button type="button" id="detShrink" title="Make a smaller copy of a very large PDF (or a shortcut to one) in this Scout's folder">🗜 Shrink PDFs…</button>
           <button type="button" id="detEmail" title="Draft an email for this Scout (Outbox)">✉ Email…</button>
           <button type="button" id="detEdit" title="Turn on editing (every change is logged)">✎ Edit</button></span>
         </div>
@@ -604,6 +605,7 @@
       back.onclick = () => { say(''); renderDetail(); };
       go.onclick = async () => {
         const ch = chosenRows(rows);
+        if (ch.busy) { say('Please wait: a file is still being made smaller.', 'err'); return; }
         if (!ch.ok) { say('Fix the file problems first.', 'err'); return; }
         if (!ch.files.length) { say('Choose a file.', 'err'); return; }
         go.disabled = true; back.disabled = true;
@@ -624,6 +626,66 @@
         el('p', { className: 'hint', textContent: 'Files you add are filed in ' + det.name + '\'s folder exactly like a Scout upload: standard name, next version (ESSPP-V3…), the older version goes to Archive, and the row shows New files. Logged under your initials. No email to the family.' }),
         rows, more, el('label', { textContent: 'Note' }), note, el('div', { className: 'actions' }, go, back)));
     };
+    // Shrink PDFs (shrinkActions.js, pdfShrink.js): a too-big PDF someone put in the folder, often a shortcut to the
+    // Scout's own copy. Downloaded in chunks, made smaller in this browser, saved next to it as "<name>-compressed.pdf".
+    const b64Bytes = async (b64) => new Uint8Array(await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer());
+    async function shrinkOne(f, chunk, status) {
+      const buf = new Uint8Array(f.bytes), offsets = [];
+      for (let o = 0; o < f.bytes; o += chunk) offsets.push(o);
+      let got = 0;
+      for (let i = 0; i < offsets.length; i += 3) {
+        await Promise.all(offsets.slice(i, i + 3).map(async (o) => {
+          const r = await api('shrinkChunk', { session, recordId: det.recordId, fileId: f.id, offset: o });
+          const b = await b64Bytes(r.data);
+          if (b.length !== Math.min(chunk, f.bytes - o)) throw new Error('Part of the file came back the wrong size. Try again.');
+          buf.set(b, o); got += b.length;
+          status(`Downloading ${sizeText(got)} of ${sizeText(f.bytes)}…`);
+        }));
+      }
+      status('Making it smaller…');
+      const { shrinkPdf, browserCodec, loadPdfLib } = await import('/js/pdfShrink.js');
+      const r = await shrinkPdf(await loadPdfLib(), buf, browserCodec(),
+        { onProgress: (d, t) => status(`Making it smaller… image ${d} of ${t}`) });
+      if (!r.changed.length || r.after > r.before * 0.9) return { message: 'No oversized photos found in it; nothing saved.', saved: false };
+      status(`Saving the smaller copy (${sizeText(r.after)})…`);
+      const data = await readBase64(new Blob([r.bytes], { type: 'application/pdf' }));
+      const out = await api('shrinkSave', { session, recordId: det.recordId, fileId: f.id, data, photos: r.changed.length });
+      return { message: out.message, saved: true };
+    }
+    async function showShrink() {
+      $('detPanel').replaceChildren(el('p', { className: 'muted', textContent: 'Looking in the folder…' }));
+      let st;
+      try { st = await api('shrinkList', { session, recordId: det.recordId }); }
+      catch (e) { $('detPanel').replaceChildren(el('p', { className: 'err', textContent: e.message })); return; }
+      const back = el('button', { type: 'button', textContent: 'Done' });
+      back.onclick = () => { say(''); renderDetail(); };
+      const list = el('div');
+      if (!st.files.length) list.append(el('p', { className: 'muted', textContent: 'No PDFs in this Scout\'s folder.' }));
+      for (const f of st.files) {
+        const status = el('div', { className: 'filenote muted' });
+        const what = [sizeText(f.bytes), f.shortcut ? 'shortcut' : '', f.where === 'Archive' ? 'in Archive' : '',
+          f.copy ? 'smaller copy exists: ' + f.copy : ''].filter(Boolean).join(' · ');
+        const line = el('div', { className: 'filerow' }, el('span', {}, el('b', { textContent: f.name }), ' ', el('span', { className: 'muted', textContent: what })));
+        if (!f.readable) status.textContent = 'This is a shortcut to a file the tracker can\'t open (it is in someone\'s own Drive). Ask them to share it with the council account, or download it and use Add files.';
+        else {
+          const go = el('button', { type: 'button', textContent: f.copy ? 'Make it again' : 'Make a smaller copy', className: f.large && !f.copy ? 'primary' : '' });
+          go.onclick = async () => {
+            go.disabled = true; back.disabled = true;
+            const show = (t, c) => { status.className = 'filenote ' + (c || 'muted'); status.textContent = t; };
+            try { const r = await shrinkOne(f, st.chunk, show); show(r.message, r.saved ? 'ok' : 'muted'); if (r.saved) refresh().catch(() => {}); }
+            catch (e) { show(e.message || 'Something went wrong.', 'err'); go.disabled = false; }
+            back.disabled = false;
+          };
+          line.append(go);
+        }
+        list.append(line, status);
+      }
+      $('detPanel').replaceChildren(el('div', { className: 'card' },
+        el('p', { className: 'hint', textContent: 'PDFs in ' + det.name + '\'s folder (and Archive), largest first. "Make a smaller copy" downloads the file to this browser, resizes the oversized photos (text, signatures and form fields are not changed) and saves it next to the original as "…-compressed.pdf". The original stays. Large files take a minute or two.' }),
+        el('p', {}, el('a', { href: st.folderUrl, target: '_blank', rel: 'noopener', textContent: 'Open the folder in Drive' })),
+        list, el('div', { className: 'actions' }, back)));
+    }
+    $('detShrink').onclick = () => { if (editing) return; say(''); showShrink(); };
     $('detCancel').onclick = () => { editing = false; draft = {}; say(''); renderDetail(); };
     $('detClose').onclick = () => {
       if (editing && Object.keys(draft).length && !confirm('Close without saving your changes?')) return;

@@ -83,6 +83,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     mailPlan.js           test mode; sign-in links never copied to the group; staging pass-through for committee sign-in
     intake.js             intake validation, units (T/C/S), file names + versions, duplicate check, receipt text
     scoutFiles.js         standard names, Archive plan, field diffs, log lines
+    shrinkFiles.js        Shrink PDFs…: which files to list, smaller-copy name, chunk ranges, log line
     booking.js            slot types and rules, open slots, blocked times, keys, invite sync (add/remove), email text
     committeeSchedule.js  committee page: calendar entries, slot checks (past, overlaps, cutoff, batches), Scout dropdowns, row order
     units.js              unit tabs combined (Key 3 + Unit Contacts + Unit Info), Unit Board Members, unit emails
@@ -138,6 +139,7 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     rowActions.js         rowAction / uploadRowFile / rowFinish: dates, move, log, Outbox draft (unit contacts included)
     reviewActions.js      committee dashboard counts and rows; Review outcome (upload signed Proposal, dates, move, log, email draft)
     committeeUploadActions.js  Scout detail → Add files…: a member files a Scout's files (same naming / versions as a Scout upload)
+    shrinkActions.js      Scout detail → Shrink PDFs…: chunked download of a big PDF (or a shortcut's target), smaller copy saved as …-compressed.pdf
     remindersActions.js   hourly EBoR reminder → Outbox
     closingActions.js     Close record… / Reopen… / Keep open row actions, "Close?" suggestions, January archive of Closed records
     nudgesActions.js      hourly nudges, digest "Awaiting action" data, daily health check (6.9.e)
@@ -177,6 +179,8 @@ web/                      Firebase Hosting: index, intake, confirm, proposal-gui
                           pdfWorkshop.js (Sign Workshop dialog on the Review page; libraries and fonts loaded on demand),
                           pdfInk.js (signature image helpers), pdfDraw.js (touch / stylus draw pad), pdfView.js (page viewer with draggable marks),
                           pdfZoom.js (zoom control for both page viewers),
+                          pdfShrinkPlan.js (pure: which photos in a PDF to resample, and to what size),
+                          pdfShrink.js (shrink an oversized PDF in the browser: at upload over the limit, and the dashboard's Shrink PDFs),
                           pdfPaperwork.js (EBoR paperwork: Requirement 7 page and date boxes, form fill), pdfPaperworkPage.js (that page),
                           pdfStrokes.js (pen strokes as data, pure), pdfDraw.js (pad engine), pdfSignPad.js (the signing overlay)
 test/                     vitest (+ tsconfig.json: type check of web/js/pdf*.js)

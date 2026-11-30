@@ -333,7 +333,8 @@
         const el = $('f_' + k);
         if (el.value.trim() !== el.dataset.original) fields[k] = el.value.trim();
       }
-      const { ok, files } = chosenFiles($('fileRows'));
+      const { ok, busy, files } = chosenFiles($('fileRows'));
+      if (busy) { say('Please wait a moment: a file is still being made smaller.', 'err'); return; }
       if (!ok) { say('One of the files can\'t be sent: see the note under it.', 'err'); return; }
       if (!files.length && !Object.keys(fields).length) { say('Nothing to send: change a field or add a file.', 'err'); return; }
       const description = $('desc').value.trim();

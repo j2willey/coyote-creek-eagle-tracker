@@ -185,7 +185,8 @@
         const names = [...new Set(missing.map(i => (i.labels[0] || { textContent: 'Unit' }).textContent.trim()))];
         say('Please fill in: ' + names.join(', ') + '.', 'err'); missing[0].focus(); return;
       }
-      const { ok, files } = chosenFiles($('files'));
+      const { ok, busy, files } = chosenFiles($('files'));
+      if (busy) { say('Please wait a moment: a file is still being made smaller.', 'err'); return; }
       if (!ok) { say('One of the files can\'t be sent: see the note under it.', 'err'); return; }
       if (!files.some(x => x.tag === 'ESSPP')) { say('Please attach the signed Proposal and mark it ESSPP.', 'err'); return; }
       data.signatures = [...document.querySelectorAll('#sigs input[name=sig]:checked')].map(i => i.value);
