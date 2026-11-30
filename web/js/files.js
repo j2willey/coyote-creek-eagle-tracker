@@ -1,5 +1,7 @@
 // File picking for the Proposal pages (intake, update): one row per file (picker + "what is this"),
 // checked the moment a file is chosen, so a Scout never waits for an upload that will be refused.
+// A PDF over the limit is shrunk right there in the browser (pdfShrink.js: oversized photos resampled; text,
+// signatures and form fields untouched); the smaller copy is what gets uploaded (2026-11-30).
 // The limit must match Settings → maxUploadMB (the script checks again on its side).
 export const MAX_MB = 20;
 export const ACCEPT = '.pdf,.pptx,.docx,.jpg,.jpeg,.png,.heic';
@@ -28,6 +30,8 @@ const SHRINK_HELP = `
     <li>Or leave the photos out of the Proposal and attach a few as separate <b>Photo</b> files.</li>
   </ul><p><a href="/proposal-guide" target="_blank" rel="noopener">Full guide: preparing your Proposal file</a></p></details>`;
 
+const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+
 /** Add a file row to `container`. Returns the row; row.check() re-validates (true = OK or empty). */
 export function addFileRow(container, tags, tag) {
   const row = document.createElement('div');
@@ -41,28 +45,52 @@ export function addFileRow(container, tags, tag) {
   note.setAttribute('role', 'status');
   line.append(input, sel);
   row.append(line, note);
+  let shrunk = null, shrinking = false, shrinkNote = '', pick = 0;
+  const show = (cls, text) => { note.className = 'filenote ' + cls; note.textContent = text; };
+  row.file = () => shrunk || input.files[0];
   row.check = () => {
-    const f = input.files[0];
+    const f = row.file();
     if (!f) { note.innerHTML = ''; return true; }
+    if (shrinking) { show('muted', note.textContent || 'Making it smaller…'); return false; }
     const p = fileProblem(f);
-    if (!p) { note.className = 'filenote muted'; note.textContent = sizeText(f.size); return true; }
-    note.className = 'filenote err';
-    note.textContent = p;
+    if (!p) { show(shrinkNote ? 'ok' : 'muted', shrinkNote || sizeText(f.size)); return true; }
+    show('err', (shrinkNote ? shrinkNote + ' ' : '') + p);
     if (f.size > MAX_MB * 1024 * 1024) note.insertAdjacentHTML('beforeend', SHRINK_HELP);
     return false;
   };
-  input.addEventListener('change', row.check);
-  row.file = () => input.files[0];
+  input.addEventListener('change', async () => {
+    const mine = ++pick, f = input.files[0];
+    shrunk = null; shrinkNote = ''; shrinking = false;
+    if (!f || !isPdf(f) || f.size <= MAX_MB * 1024 * 1024 || fileProblem({ name: f.name, size: 1 })) { row.check(); return; }
+    shrinking = true;
+    show('muted', `${f.name} is ${sizeText(f.size)}, over the ${MAX_MB} MB limit. Making it smaller (resizing the photos inside)…`);
+    try {
+      const { shrinkPdfFile } = await import('./pdfShrink.js');
+      const { file, result, smaller } = await shrinkPdfFile(f, {
+        onProgress: (d, t) => { if (mine === pick) show('muted', `Making ${f.name} smaller… checking image ${d} of ${t}`); }
+      });
+      if (mine !== pick) return;
+      if (smaller) { shrunk = file; shrinkNote = `Made smaller: ${sizeText(f.size)} → ${sizeText(file.size)} (${result.changed.length} photo${result.changed.length === 1 ? '' : 's'} resized; text and signatures unchanged).`; }
+      else shrinkNote = 'It could not be made smaller here (no oversized photos found).';
+    } catch (e) {
+      if (mine !== pick) return;
+      shrinkNote = 'It could not be made smaller here (' + (e && e.message || 'error') + ').';
+    }
+    shrinking = false;
+    row.check();
+  });
+  row.busy = () => shrinking;
   row.tag = () => sel.value;
   container.append(row);
   return row;
 }
 
-/** Chosen files of a container: [{file, tag}]; and whether every row passes. */
+/** Chosen files of a container: [{file, tag}]; whether every row passes; busy: a file is still being made smaller. */
 export function chosenFiles(container) {
   const rows = [...container.children].filter(r => r.check);
   const ok = rows.map(r => r.check()).every(Boolean);
-  return { ok, files: rows.map(r => ({ file: r.file(), tag: r.tag() })).filter(x => x.file) };
+  const busy = rows.some(r => r.busy && r.busy());
+  return { ok, busy, files: rows.map(r => ({ file: r.file(), tag: r.tag() })).filter(x => x.file) };
 }
 
 export function readBase64(file) {

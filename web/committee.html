@@ -604,6 +604,7 @@
       back.onclick = () => { say(''); renderDetail(); };
       go.onclick = async () => {
         const ch = chosenRows(rows);
+        if (ch.busy) { say('Please wait: a file is still being made smaller.', 'err'); return; }
         if (!ch.ok) { say('Fix the file problems first.', 'err'); return; }
         if (!ch.files.length) { say('Choose a file.', 'err'); return; }
         go.disabled = true; back.disabled = true;

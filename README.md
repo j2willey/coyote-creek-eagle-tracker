@@ -177,6 +177,8 @@ web/                      Firebase Hosting: index, intake, confirm, proposal-gui
                           pdfWorkshop.js (Sign Workshop dialog on the Review page; libraries and fonts loaded on demand),
                           pdfInk.js (signature image helpers), pdfDraw.js (touch / stylus draw pad), pdfView.js (page viewer with draggable marks),
                           pdfZoom.js (zoom control for both page viewers),
+                          pdfShrinkPlan.js (pure: which photos in a PDF to resample, and to what size),
+                          pdfShrink.js (shrink an oversized PDF in the browser: at upload over the limit, and the dashboard's Shrink PDFs),
                           pdfPaperwork.js (EBoR paperwork: Requirement 7 page and date boxes, form fill), pdfPaperworkPage.js (that page),
                           pdfStrokes.js (pen strokes as data, pure), pdfDraw.js (pad engine), pdfSignPad.js (the signing overlay)
 test/                     vitest (+ tsconfig.json: type check of web/js/pdf*.js)
