@@ -77,6 +77,10 @@ var ACTIONS_ = {
   committeeUploadStart: function (req) { return actionCommitteeUploadStart_(req); },
   committeeUploadFile: function (req) { return actionCommitteeUploadFile_(req); },
   committeeUploadFinish: function (req) { return actionCommitteeUploadFinish_(req); },
+  // Shrink PDFs in a Scout's folder (shrinkActions.js)
+  shrinkList: function (req) { return actionShrinkList_(req); },
+  shrinkChunk: function (req) { return actionShrinkChunk_(req); },
+  shrinkSave: function (req) { return actionShrinkSave_(req); },
   councilChecked: function (req) { return actionCouncilChecked_(req); },          // councilAppActions.js
   councilIdentify: function (req) { return actionCouncilIdentify_(req); },
   scoutReviewFiles: function (req) { return actionScoutReviewFiles_(req); },
