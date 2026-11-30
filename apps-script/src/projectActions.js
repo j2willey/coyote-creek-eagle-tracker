@@ -6,7 +6,7 @@
  */
 
 /**
- * The Eagle Archive rows: [{ref, name, unit, project, beneficiary, address, approved, ebor, year, folderId, sheetRow}].
+ * The Eagle Archive rows: [{ref, name, unit, project, beneficiary, address, approved, ebor, year, folderId, type, desc, sheetRow}].
  * ref = the Record ID, or "#n" (n-th Eagle on the tab, top to bottom) for rows from before the tool.
  * year = the EBoR date's year, else the "<year> Eagles" section the row sits in.
  */
@@ -20,7 +20,7 @@ function eagleArchiveRows_() {
   var col = { name: find('scout_name', /^scout_name$/), unit: find('unit', /^unit$/), project: find('proj_title', /(^|\.)proj_title$/),
     beneficiary: find('beneficiary', /(^|\.)beneficiary$/), address: find('proj_address', /(^|\.)proj_address$/),
     approved: find(String(s.approvedDateColumn || ''), /(^|\.)approved_date$/), ebor: find(String(s.eborDateColumn || 'ebor_date'), /(^|\.)ebor_date$/),
-    folderId: find('_folder_id', /^_folder_id$/) };
+    folderId: find('_folder_id', /^_folder_id$/), type: find('survey_type', /^survey_type$/), desc: find('survey_desc', /^survey_desc$/) };
   if (!col.name) throw userError_('The "' + sh.getName() + '" tab has no scout_name column.');
   var vals = sh.getRange(1, 1, h.lastRow, h.lastCol).getValues();
   var cell = function (r, k) { return col[k] ? vals[r][map[col[k]]] : ''; };
@@ -38,7 +38,8 @@ function eagleArchiveRows_() {
     out.push({ ref: SheetModel.isRecordId(key) ? key : '#' + n, name: name, unit: String(cell(r, 'unit') || '').trim(),
       project: String(cell(r, 'project') || '').trim(), beneficiary: String(cell(r, 'beneficiary') || '').trim(),
       address: String(cell(r, 'address') || '').trim(), approved: ymd(cell(r, 'approved')), ebor: ebor,
-      year: ebor ? Number(ebor.slice(0, 4)) : sectionYear, folderId: String(cell(r, 'folderId') || '').trim(), sheetRow: r + 1 });
+      year: ebor ? Number(ebor.slice(0, 4)) : sectionYear, folderId: String(cell(r, 'folderId') || '').trim(),
+      type: String(cell(r, 'type') || '').trim(), desc: String(cell(r, 'desc') || '').trim(), sheetRow: r + 1 });
   }
   return { sheet: sh, head: h, col: col, rows: out };
 }
@@ -54,19 +55,19 @@ function actionProjectSearch_(req) {
   committeeMe_(req.session);
   var s = getSettings_(), pc = projectColumns_(), aCol = approvedDateColumn_();
   var inReview = Board.TABS[0].sections;                       // the Proposals tab's stages: not approved yet
-  var current = Records.all(['scout_name', 'unit', '_folder_id', aCol, pc.project, pc.beneficiary, pc.address].filter(String))
+  var current = Records.all(['scout_name', 'unit', '_folder_id', aCol, pc.project, pc.beneficiary, pc.address, 'survey_type', 'survey_desc'].filter(String))
     .filter(function (r) { return r.section && String(r.scout_name || '').trim(); })
     .map(function (r) {
       return { recordId: r.recordId, unit: r.unit, name: r.scout_name, folder: r._folder_id, project: pc.project ? r[pc.project] : '',
         beneficiary: pc.beneficiary ? r[pc.beneficiary] : '', address: pc.address ? r[pc.address] : '',
         approved: aCol ? Intake.dateKey(r[aCol]) || '' : '', status: SettingsModel.sectionLabel(s, r.section),
-        inReview: inReview.indexOf(r.section) >= 0, source: 'current' };
+        inReview: inReview.indexOf(r.section) >= 0, source: 'current', type: r.survey_type, desc: r.survey_desc };
     });
   var eagles = [];
   try {
     eagles = eagleArchiveRows_().rows.map(function (r) {
       return { recordId: /^#/.test(r.ref) ? '' : r.ref, unit: r.unit, name: r.name, folder: r.folderId, project: r.project, beneficiary: r.beneficiary,
-        address: r.address, approved: r.approved, status: 'Eagle' + (r.year ? ' ' + r.year : ''), source: 'eagle' };
+        address: r.address, approved: r.approved, status: 'Eagle' + (r.year ? ' ' + r.year : ''), source: 'eagle', type: r.type, desc: r.desc };
     });
   } catch (e) { console.warn('projectSearch archive: ' + e); }
   var closed = [];

@@ -3,7 +3,8 @@
  * or borrowing another Scout's. Every project the tool knows: current records (any stage, proposals in review included),
  * the Eagle Archive (past years' Eagles, back to 2020) and the Closed Archive. Pure: rows in, rows out.
  *   row: {unit, name, folder (Drive URL or ''), project, beneficiary, address, approved ('YYYY-MM-DD' or ''), status,
- *         inReview (proposal not approved yet), source: 'current' | 'eagle' | 'closed'}
+ *         inReview (proposal not approved yet), source: 'current' | 'eagle' | 'closed',
+ *         type, desc: the generic project type and the proposal's description (columns survey_type, survey_desc; '' when none)}
  * Default order: proposals still in review first (they are the ones to check), then by Proposal approved, newest
  * first; no approval date last.
  */
@@ -14,7 +15,7 @@ var Projects = (function () {
   function row(o) {
     return { unit: str(o.unit), name: str(o.name), folder: folderUrl(o.folder), project: str(o.project), beneficiary: str(o.beneficiary),
       address: str(o.address), approved: /^\d{4}-\d{2}-\d{2}$/.test(str(o.approved)) ? str(o.approved) : '', status: str(o.status),
-      inReview: !!o.inReview, source: o.source || 'current', recordId: str(o.recordId) };
+      inReview: !!o.inReview, source: o.source || 'current', recordId: str(o.recordId), type: str(o.type), desc: str(o.desc) };
   }
 
   /** Lists from the three places -> one list, in the default order. A record found twice (current + archive) shows once. */

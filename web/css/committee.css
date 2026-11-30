@@ -276,6 +276,14 @@ table.board.projects tr.filters th { padding-top: 0; }
 table.board.projects input.colfilter { width: 100%; min-width: 5rem; box-sizing: border-box; font-size: .85rem; padding: .15rem .35rem; }
 table.board.projects td.ptext { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
 table.board.projects tr.inreview td:first-child { box-shadow: inset 3px 0 0 #e0a800; }
+table.board.projects td.ptype { max-width: 12rem; }
+table.board.projects td.ptype.hastip { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+table.board.projects td.ptype.hastip:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+table.board.projects th.dragcol { cursor: grab; }
+table.board.projects th.dragging { opacity: .45; }
+table.board.projects th.dropto { box-shadow: inset 3px 0 0 var(--link); }
+.tipbubble { position: fixed; z-index: 50; padding: .5rem .7rem; border-radius: 6px; background: #222; color: #fff; font-size: .85rem;
+  line-height: 1.35; box-shadow: 0 4px 14px rgba(0,0,0,.25); pointer-events: none; white-space: normal; }
 /* Units page sheet tables (2026-11-28): dense, long cells cut off (full text on hover). */
 table.board.dense td { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; }
 table.board.dense td button.linkbtn { color: var(--link); }
