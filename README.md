@@ -185,6 +185,7 @@ web/                      Firebase Hosting: index, intake, confirm, proposal-gui
                           pdfStrokes.js (pen strokes as data, pure), pdfDraw.js (pad engine), pdfSignPad.js (the signing overlay)
 test/                     vitest (+ tsconfig.json: type check of web/js/pdf*.js)
 tools/deploy-api.mjs      npm run deploy:api[:staging|:prod]
+tools/shrink_pdf.py       shrink an oversized PDF (phone photos) on your own computer; see the file's header
 docs/                     overview, glossary, process flow
 ```
 
