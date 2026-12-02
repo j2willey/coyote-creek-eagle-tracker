@@ -180,7 +180,7 @@ Where every intake submission lands first, confirmed or not, before it becomes a
 _Avoid_: holding pen
 
 **AI Pre-Check**:
-An automated first look at a submitted Proposal for missing signatures and contact info, before the Intake Check. Flags gaps; a human stays in the loop.
+An automated first look at a submitted Proposal for missing signatures and contact info, before the Intake Check. Flags gaps; a human stays in the loop. (Planned; not built.)
 
 ### Tool terms (added 2026-10-21)
 
@@ -272,3 +272,46 @@ How close to a session's start Scouts can still book it online. Each type has a 
 
 **Eagles to Date**:
 A unit's count of Eagle Scouts so far (Unit Info), kept by the unit or the committee. Gives the "You are the 110th Eagle Scout of Troop 910!" line; blank means unknown, never guessed.
+
+### Tool terms (added 2026-12-01)
+
+**Spreadsheet parity**:
+The first goal of the tool: everything the committee did by hand in the tracking spreadsheet, the signup sheet and email can be done through the app, with the same rules applied every time. The spreadsheet stays the record and still works by hand.
+_Avoid_: replacing the spreadsheet (it was never replaced; the tool works on it)
+
+**Close?**:
+A tag on a dashboard row suggesting the record may be finished: suggested by the tool (a Proposal Not Approved or EBoR Paused row with no activity for `closeReviewDays`, or with the Scout 18 or older), or set by a member with a reason ("Mark "Close?"…", initials on the tag). Only a suggestion: a person closes the record or picks **Keep open**.
+
+**January archive**:
+The year-end step on the Admin page (Year-end tab): last year's Eagle Earned rows go to the **Eagle Archive** tab and Closed records closed in a past year go to the **Closed Archive** tab, each after a dry run, and the year's numbers go to Stats History.
+
+**EBoR paperwork page**:
+The committee page (`/committee/ebor-paperwork`, on the Dev tab) where the board signs the **Verified Application** on one device at the board: the board date on Requirement 7, the board chair and a district or Council representative. Save files the signed application, drafts the Council email in the Outbox and moves the row to Eagle Earned. Every box must be signed first.
+
+**Signing outside the room**:
+The fallback when the board can't all sign at the table: **Save partial** keeps the copy signed so far, and each missing signer gets an email to `/sign`, where they sign only their own boxes. When the last one signs, the paperwork finishes by itself for the member who asked.
+_Avoid_: remote EBoR (the board itself still meets)
+
+**Eagle earned page**:
+The phone page for the end of a board (`/committee/eagle`): the member's own boards from yesterday and today first, a warning when picking another Scout, the signed application (PDF, or a **photo of the signed page**) and photos, then the same filing and emails as the dashboard's "Eagle earned…". Can be undone for 10 minutes. Opened from **🦅 Today's boards**.
+
+**Admin** / **Support** (roles):
+Committee tab column **Role**. **Admin**: edits Settings and People and runs System tools on the Admin page. **Support**: Admin powers for someone who maintains the install but is not on the working committee (never staffed on sessions, never offered as a signer or reviewer).
+
+**Dev tab**:
+The committee pages' tab for experimental pages, kept there until the committee has tried them.
+
+**Projects tab**:
+The dashboard's last tab: every project the tool knows (current records, the Eagle Archive, the Closed Archive), searchable by any column, to spot a Scout redoing a project his unit already did or borrowing another Scout's. Shows the project type (with the proposal's description on hover) and can be limited to Lien Doan units.
+
+**Ask for times**:
+An email from the schedule page ("Ask what times work…") to the Scouts ready to book a session type, **before** the committee opens sessions, asking which days and times suit them. Replies come to the member who drafted it.
+
+**Council email checked**:
+A dashboard row action that clears the red **Formsite** / **Council** tag once a member has looked at what Council sent, after naming any file the tool couldn't identify.
+
+**Shrink PDFs**:
+Making a smaller copy of an oversized PDF (usually full-size phone photos pasted into a Proposal): only oversized photos are resampled; text, signatures and form fields are untouched. Happens in the browser at upload when a file is over the limit, from the Scout detail window (**Shrink PDFs…**, saved as `…-compressed.pdf` beside the original), or on a computer with `tools/shrink_pdf.py`.
+
+**Form Templates folder**:
+The Drive folder (Settings `formTemplatesFolderId`) holding the stamp images for the Sign Workshop and blank forms such as the Eagle Application used by the demo.

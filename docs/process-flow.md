@@ -1,6 +1,6 @@
 # Process flow: Coyote Creek Eagle Tracker
 
-How a Life Scout's Eagle Project Proposal moves through the committee, **as the code works today** (API 0.61, 2026-11-10).
+How a Life Scout's Eagle Project Proposal moves through the committee, **as the code works today** (API 0.102, 2026-11-30).
 Terms are defined in the [glossary](glossary.md); the stages are the sections of the tracking sheet described in the
 [overview](overview.md). (The `.drawio` files are early sketches from 2026-10-16 of the process before the tool; they are not kept up to date.)
 
@@ -86,14 +86,14 @@ flowchart TD
   IB(["Intake Review: Booked"]):::state -- "Action after the call" --> RTB
   IB -- "Action" --> IR
   IR(["Revisions Requested for Review"]):::state -- "Scout update, Action" --> RTB
-  RTB(["In-Person Review: To Book"]):::state -- "Booking ≥ 48 h<br/>in person, panel not shown" --> RB
+  RTB(["In-Person Review: To Book"]):::state -- "Booking ≥ 48 h<br/>in person; members named once booked" --> RB
   RB(["In-Person Review: Booked"]):::state -- "Review outcome: approved<br/>(Sign Workshop or signed copy;<br/>more signers may follow)" --> AP
   RB -- "Review outcome: revisions" --> PR
   PR(["Proposal Revisions Requested"]):::state -- "Scout update, Action" --> RTB
   AP(["Proposal Approved"]):::state -- "Action: application submitted,<br/>or Council's Formsite email (matched Scout)" --> AS
-  AS(["Application Submitted"]):::state -- "Action: Council verified<br/>emails EBoR booking link" --> AV
+  AS(["Application Submitted"]):::state -- "Action, or Council's Ready for EBOR email<br/>(matched Scout); EBoR booking link emailed" --> AV
   AV(["Application Verified"]):::state -- "Booking ≥ 2 weeks<br/>unit contacts notified" --> EB
-  EB(["EBoR Booked"]):::state -- "Action" --> EE(["Eagle Earned"]):::state
+  EB(["EBoR Booked"]):::state -- "Eagle earned (dashboard, phone page<br/>or EBoR paperwork page; every box signed)" --> EE(["Eagle Earned"]):::state
   EB -- "Action" --> EP(["EBoR Paused"]):::state
   EP -- "member books a new date" --> EB
   EB -- "Action" --> EN(["Eagle Not Awarded"]):::state
@@ -114,7 +114,8 @@ flowchart TD
 **Closed** (side section, last on the tab): a record that will not come back (withdrew, aged out with no extension,
 extension denied, moved out of district, duplicate or error). A member closes it from an Exceptions stage with a reason
 and a date; **Reopen** puts it back. No email, the folder stays put. Rows that look terminal (Proposal Not Approved or
-EBoR Paused at 18 or older, or idle for `closeReviewDays`) get a "Close?" tag and a digest line; a person decides. Each
+EBoR Paused at 18 or older, or idle for `closeReviewDays`) get a "Close?" tag and a digest line, and a member can mark
+any open row "Close?" with a reason; a person decides. Each
 January the previous years' Closed rows are archived (Closed Archive tab, folder to `Archive/Closed`).
 
 Online booking per type follows Settings → `onlineBooking` (production: `all` since 2026-10-26); a type not online
@@ -131,7 +132,9 @@ Emails about a Scout go **To the Scout, Cc the parent/guardian** and the committ
 | Row moved to a To Book stage | "Book your <session>" | B (template Mode decides) |
 | Still not booked after Settings `pleaseBookDays` (default 7 / 14 days; EBoR 7) | 6.2.c Please book | Outbox draft |
 | Status + page link (Action) | Status email | B (Mode: Review → Outbox) |
+| Before the committee opens sessions | Ask for times (1.4.e): which days and times work, replies to the member | Outbox draft |
 | Committee adds sessions | Open-times email: one email To all Scouts ready to book that type, Cc parents + committee | Outbox draft |
+| Follow-Up / Consult booked / moved / cancelled | 6.2.d / e / f to the Scout and parent, with the invitation | B |
 | Booked / moved / cancelled | Confirmation + Calendar invite / update / cancellation | A when the Scout did it; B when a member did (Outbox if the tab says Review) |
 | The day before a session | 6.2.b Session briefing to the members on the slot | automatic |
 | Approved with more signatures to come | The signed-so-far copy to the next signer(s), now or as an Outbox draft | B |
@@ -139,6 +142,8 @@ Emails about a Scout go **To the Scout, Cc the parent/guardian** and the committ
 | EBoR booked / moved / cancelled | One email To the Scout **and** the unit contacts (4.1.a / b / c), Cc parent + committee | A when the Scout did it; B when a member did |
 | EBoR in 7 days, no Unit Board Members | 4.1.h to the unit contacts | Outbox draft |
 | 3 days before an EBoR | 4.3.c one reminder to the Scout and the board (Cc parent + committee) | Outbox draft (Send later) |
+| Board paperwork signed outside the room | 4.4.a Signature request to each signer only; 4.4.b Signatures complete to the member who asked | automatic |
+| After the board | Council: Eagle paperwork (signed application attached), then New Eagle Scout (held until the Council email has gone) | Outbox draft |
 | Daily | Committee digest (Awaiting action, next 7 days, changes); health check to the admin | C system |
 
 Full list: Admin → Templates: rebuild catalog (the "Eagle Tracker email catalog" Sheet); every email can be previewed
