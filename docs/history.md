@@ -1,6 +1,6 @@
 # History
 
-How the Coyote Creek Eagle Tracker was built, from the first commit on 2026-10-10 to 2026-11-10.
+How the Coyote Creek Eagle Tracker was built, from the first commit on 2026-10-10 to 2026-11-30.
 
 **Why this repository has no history.** The tool was built in a private repository. Its records are about minors, and
 the work followed a hard rule: no real people's data in code, tests, docs or commit messages. Despite a conscious and
@@ -9,31 +9,35 @@ history. History can't be cleaned reliably once it exists, so to protect persona
 as a new repository starting from a single commit. This file records what the earlier log showed: the dates, the
 phases and the decisions.
 
-Terms are in the [glossary](glossary.md). What the tool does today is in the [overview](overview.md).
+Terms are in the [glossary](glossary.md). What the tool does today is in the [overview](overview.md), and how to take it
+over is in the [handover guide](handover.md).
+
+In short: the early sections below are mostly about parity, doing through the app what the committee had done by hand in
+its tracking spreadsheet, signup sheet and email. The later sections mostly go beyond what the spreadsheet offered. The
+[overview](overview.md) lists both.
 
 ## At a glance
 
-| | |
-|---|---|
-| First commit | 2026-10-10 |
-| Last commit before this file | 2026-11-10 |
-| Commits | 205 |
-| Days with commits | 29 of 32 |
-| Busiest day | 2026-10-24, 23 commits |
-| API version | 0.1.0 (2026-10-10) to 0.61.0 (2026-11-10) |
-| Automated tests | about 24 at the first commit, about 90 on 2026-10-13, about 250 on 2026-10-24, about 340 on 2026-10-31, about 430 now |
-| Tracked files | 185 |
-| Production | https://ccac.svmbc.org, live since 2026-10-22 |
+| | Private repository (2026-10-10 to 2026-11-10) | This repository (2026-11-10 to 2026-11-30) |
+|---|---|---|
+| Commits | 205 | 110, plus 22 pull-request merges |
+| Days with commits | 29 of 32 | 16 of 21 |
+| Busiest day | 2026-10-24, 23 commits | 2026-11-12, 30 commits |
+| API version | 0.1.0 to 0.61.0 | 0.61.0 to 0.102.0 |
+| Automated tests | about 24 at the first commit, about 430 on 2026-11-10 | about 820 on 2026-11-30 |
+| Tracked files | 185 | 256 |
 
-Lines of code now (about, by `wc -l` over tracked files):
+Production: https://ccac.svmbc.org, live since 2026-10-22.
+
+Lines of code on 2026-11-30 (about, by `wc -l` over tracked files):
 
 | Area | Lines |
 |---|---|
-| Apps Script adapters (`apps-script/src/*.js`) | 8,500 |
-| Apps Script pure logic (`apps-script/src/lib/`) | 6,600 |
-| Web pages and scripts (`web/`) | 8,100 |
-| Tests (`test/`) | 4,500 |
-| README and docs | 1,400 |
+| Apps Script adapters (`apps-script/src/*.js`) | 11,000 |
+| Apps Script pure logic (`apps-script/src/lib/`) | 9,100 |
+| Web pages and scripts (`web/`: HTML, CSS, JavaScript) | 14,000 |
+| Tests (`test/`) | 9,000 |
+| README and docs | 2,100 |
 
 Nearly all rules sit in `lib/`. The adapters are larger because they hold the Google calls (Sheets, Drive, Calendar, Gmail, Docs).
 
@@ -169,6 +173,66 @@ Records are about minors. Before publishing, real people's data was removed from
 - Subresource Integrity on every CDN script; a test checks the two PDF libraries' hashes against the installed packages.
 - Docs brought up to 0.61.0.
 
+The public repository starts here (2026-11-10). From then on, most changes came in as pull requests.
+
+### 10. Closed records and the January archives, 2026-11-10 (API 0.62.0 to 0.63.0)
+
+- A **Closed** side section for records that will not come back (withdrew, aged out, extension denied, moved, duplicate),
+  with Close record / Reopen row actions and a reason kept on the row.
+- **"Close?" suggestions** for rows that look finished (idle, or 18 or older) and "Keep open". A person always decides.
+- **January archives:** last year's Eagles to the top of the Eagle Archive tab, and Closed records to a Closed Archive
+  tab, both with a dry run first. Closures by reason on the Stats page.
+
+### 11. Signing, the EBoR paperwork and the Admin page, 2026-11-11 to 2026-11-13 (API 0.64.0 to 0.76.1)
+
+- **Sign Workshop v2:** scroll every page, Place buttons, nothing applied until Sign & Attach, stamps from a Drive folder,
+  scanned approval pages found anywhere, rotated pages, flatten only the pages that were signed.
+- **Signing with a pen:** a full-screen pad for pen tablets and touchscreens, pressure, an ink palette, strokes kept as data.
+- **Follow-Up / Consult** sessions: made by the committee for one Scout, never open for booking (0.65.0).
+- **EBoR paperwork page** (0.66.0): the board signs the Verified Eagle Application on one device. A Demo Scout to show it
+  safely. Experimental pages live on a **Dev** tab until the committee has tried them.
+- **Admin page:** sub-tabs, unfinished uploads, an Admin role, editable Settings and People, System tools (0.69.0 to 0.74.0).
+- **One identity check** for every request, and a **Support** role for someone who maintains the install without being on
+  the working committee (0.75.0).
+- **Signing outside the room** (0.76.0): when the board can't all sign at the table, each missing signer gets a request
+  and signs only their own boxes on `/sign`.
+
+### 12. Board night and Council's emails, 2026-11-16 to 2026-11-20 (API 0.77.0 to 0.95.0)
+
+- **Import Key 3…** from Council's .xlsx or CSV export on the Units page; units missing from a file are kept (0.77.0).
+- **Finishing the EBoR paperwork moves the row to Eagle Earned;** the congratulations became their own step (0.78.0).
+  Council stopped using the Advancement Report, so the paperwork is the Verified Application alone (0.80.0).
+- **Statistics history** (an `_Events` tab), Proposal Review statistics (do Scouts with a Pre-Review Call get approved
+  sooner?) and request timings (0.79.0).
+- **On a phone at the board:** the Eagle earned page with the member's own boards first and a 10-minute Undo, a photo of
+  the signed page for boards that sign on paper, My sessions, a Tonight banner (0.81.0 to 0.83.0).
+- **Council's "Ready for EBOR" emails** filed automatically: the Verified Application named, the submitted one archived,
+  the row moved (0.84.0). A dashboard action marks a Council email checked and names files the tool couldn't identify
+  (0.86.0 to 0.88.0).
+- At an in-person Proposal Review the members present **sign together on one device**.
+- A Proposal Not Approved returns to Proposal Received on **any** new submission (0.85.0).
+- Scouts see the **names of the committee members** on a booked Proposal Review or EBoR (0.89.0).
+- The submission form **requires** phone, BSA ID and the Life Board of Review date, and the Scout confirms the four
+  Proposal signatures (0.90.0).
+- **Outbox Save** for another member to review before sending; stale edits refused (0.91.0).
+- After an unsigned application reached Council: **every box must be signed before Finish, no override**; remote signing
+  finishes itself on the last signature; the congratulations wait until the Council email has gone (0.92.0 to 0.95.0).
+
+### 13. Scheduling, units and the Projects search, 2026-11-21 to 2026-11-30 (API 0.96.0 to 0.102.0)
+
+- **Ask what times work…** before opening sessions (0.96.0). A booked Scout sees that other times are open, and Change
+  time confirms the swap (0.97.0).
+- Dashboard EBoRs tab: the day of the week and the unit's meeting information (0.98.0). **Mark "Close?"** by hand, with a
+  reason, on any open stage (0.99.0).
+- **Units page** sub-tabs: Unit Info, Key 3 and Unit Contacts as sortable tables (0.100.0).
+- **Projects tab** (0.101.0): every project, current and archived, searchable to spot repeats and borrowing; later a
+  project type column, a Lien Doan filter and movable columns.
+- One-time cleanup tools for the move to the Council drive (matching archive folders, copying from the previous chair's
+  shared folders, letters of reference) were used and then **removed** (0.102.0). A temporary workbook survey added
+  project types and descriptions to past records.
+- **Shrink PDFs:** an oversized PDF shrinks in the browser at upload, a dashboard action makes a smaller copy of a big
+  file already in a Scout's folder, and `tools/shrink_pdf.py` does the same on a computer.
+
 ## Decisions worth keeping
 
 - **The sheet stays the record.** The committee still works in the tracking sheet. The tool files, emails and schedules
@@ -187,10 +251,17 @@ Records are about minors. Before publishing, real people's data was removed from
   Old-way bookings were mirrored as shadow bookings until the cutover.
 - **Rows by key.** Rows are found by Record ID or section key, never by row number or column letter.
 - **Pure logic with tests.** Rules go in `lib/`. Adapters stay thin.
+- **A person closes a record.** The tool suggests "Close?"; it never closes or archives a record by itself.
+- **Signatures stay where they were made.** A signature is never moved from one copy of a page onto another, and the
+  tool only places the signed-in member's own signature (or those of members signing beside them on the same device).
+- **Nothing unsigned reaches Council.** Every signature box must be signed before the paperwork is finished, with no
+  override, and the Scout hears "congratulations" only after the Council email has gone.
+- **New pages start on Dev.** Experimental pages stay on the Dev tab until the committee has tried them.
 
-## Where it stands (2026-11-10)
+## Where it stands (2026-11-30)
 
-- API 0.61.0, live in production, test mode off, all session types bookable online.
+- API 0.102.0, live in production, test mode off, all session types bookable online.
+- The maintainer considers the tool feature complete for now: fixes and small requests only.
 - Staging with anonymized Scouts is open to committee members for practice.
-- Open: committee-shaped review checklists for the three Proposal steps, page tools for the Sign Workshop, and
-  committee feedback on the Outbox redraft and dashboard tag layout.
+- Open: classifying each new submission by project type; removing the temporary workbook survey; committee-shaped
+  review checklists; page tools for the Sign Workshop. The January archives run for the first time in January 2027.

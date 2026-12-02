@@ -5,17 +5,25 @@ Life Scout from the first Eagle Project Proposal through the Eagle Board of Revi
 book their Pre-Review Call, Proposal Review and Eagle Board of Review online; unit leaders enter their board members;
 committee members schedule sessions on a calendar page and keep working in the tracking spreadsheet they already use.
 
-> **Status (2026-11-10, API 0.63.0):** **production** runs as the Council account (`cc-advancement@…`) on the
+It was built in two parts. **First, parity with the spreadsheet:** everything the committee did by hand in its tracking
+spreadsheet, signup sheet and email can be done through the app, with the same rules applied every time (consistent
+names, dates and columns, no typing errors in row moves, quicker than finding the spreadsheet). The spreadsheet stays
+the record. **Then, beyond the spreadsheet:** pages for Scouts and units, online booking, in-browser signing, the
+Outbox and digest, Council email filing, statistics and more. The [overview](docs/overview.md) lists both.
+
+> **Status (2026-12-01, API 0.102.0):** **production** runs as the Council account (`cc-advancement@…`) on the
 > real tracking sheet at **https://ccac.svmbc.org**, **live since 2026-10-22**, all booking online since 2026-10-26
 > (test mode off, `onlineBooking` = `all`): Proposals come in only through the website (email first), and Scouts book
 > their Pre-Review Call, Proposal Review and EBoR online. Committee members work on the web pages (dashboard, schedule,
 > Outbox, Review outcome with the in-browser **Sign Workshop**, Units, Stats, Admin) and in the sheet. Council's Formsite
-> Eagle applications are filed into the Scouts' folders automatically. A **staging** copy with anonymized Scouts is the
-> committee's playground.
+> applications and "Ready for EBOR" emails are filed into the Scouts' folders automatically. Feature complete for now
+> (2026-11-30): fixes and small requests only. A **staging** copy with anonymized Scouts is the committee's playground.
 
-**Start here:** [docs/overview.md](docs/overview.md) (what it does, how it's built, data and privacy), the
-[glossary](docs/glossary.md) of committee terms, the [process flow](docs/process-flow.md), and the
-[history](docs/history.md) of how it was built (205 commits, October 10 to November 10, 2026).
+**Start here:** [docs/overview.md](docs/overview.md) (what it does, spreadsheet parity and beyond, how it's built, data
+and privacy), the [handover guide](docs/handover.md) (taking over maintenance: access, setup, what runs by itself,
+the yearly calendar, troubleshooting), the [glossary](docs/glossary.md) of committee terms, the
+[process flow](docs/process-flow.md), and the [history](docs/history.md) of how it was built (October 10 to
+November 30, 2026).
 
 > **About this repository.** The tool was built for one district and runs in that district's Google Workspace: this
 > code holds no Scout data, and every example in it is fictional (Scout_1, Theodore "Teddy" Sample, units like T910).
@@ -39,7 +47,7 @@ committee members schedule sessions on a calendar page and keep working in the t
   templates.
 - **If it's switched off,** the committee keeps working in the same spreadsheet by hand, with nothing lost.
 - **Tested:** the rules are plain JavaScript in `apps-script/src/lib/` and the browser-side PDF rules in `web/js/pdf*.js`, with
-  over 400 tests that run without Google (`npm test` = a TypeScript check of `web/js/pdf*.js`, then vitest).
+  over 800 tests that run without Google (`npm test` = a TypeScript check of `web/js/pdf*.js`, then vitest).
 
 ## Stages (tracking-sheet sections)
 
@@ -52,7 +60,7 @@ Section names and order live in Settings (columns D:G); keys never change.
 | `intake_to_book` | Intake Review: To Book | Scout books a ~20-min Google Meet Pre-Review Call (adult 21+ confirmed) |
 | `intake_booked` | Intake Review: Booked | Call booked (booking moves the row; cancelling moves it back) |
 | `intake_revisions` | Revisions Requested for Review | Changes needed before the in-person review |
-| `review_to_book` | In-Person Review: To Book | Scout books a Proposal Review (in person, panel not named) |
+| `review_to_book` | In-Person Review: To Book | Scout books a Proposal Review (in person; the members are named once booked) |
 | `review_booked` | In-Person Review: Booked | Review booked |
 | `proposal_revisions` | Proposal Revisions Requested | Changes after the review |
 | `proposal_approved` | Proposal Approved | Status only |
@@ -122,6 +130,8 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     councilApp.js         Council Formsite Eagle application emails: which Scout (graded match), which file is which, names
     councilVerified.js    Council "Ready for EBOR" emails: subject → Scout, OCR → which file is which, Verified Application name, archive
     eagleCount.js         Eagles to Date per unit: the number to announce, "+1" on Eagle earned, {eagleNumberLine}
+    stamps.js             Sign Workshop stamps: which files in the Form Templates folder are stamps (PNG, at most 2 MB)
+    workbookSurvey.js     TEMPORARY (2026-11-29): workbook survey export / import / renames (see Workbook survey)
   src/*.js                thin adapters over SpreadsheetApp / DriveApp / MailApp / Calendar / Docs / LockService
     router.js             doPost → actions (sign-in, intake, update, booking, units, committee, Outbox); timing log
     records.js            Candidate Records (one read per request); withLock_
@@ -164,6 +174,9 @@ apps-script/              clasp rootDir (pushed to Apps Script)
     councilAppActions.js  hourly: file Council Formsite application emails into Scout folders; Council Applications tab
     councilVerifiedActions.js  hourly: file Council "Ready for EBOR" emails (Verified Application); Council Verified tab; OCR
     eagleCountActions.js  Unit Info → Eagles to Date (unit page / Units page edits; +1 on Eagle earned)
+    stampActions.js       Sign Workshop: stampList / stampFetch (committee only)
+    formTemplateFiles.js  opens the Form Templates folder (stamps, blank forms such as the demo's Eagle Application)
+    surveyActions.js      TEMPORARY (2026-11-29): Admin menu → Workbook survey items
     tabs.js settings.js mail.js menu.js setup.js
   src/tools/              fakeSchedule.js
 web/                      Firebase Hosting: index, intake, confirm, proposal-guide, signin, update, unit,
@@ -186,7 +199,7 @@ web/                      Firebase Hosting: index, intake, confirm, proposal-gui
 test/                     vitest (+ tsconfig.json: type check of web/js/pdf*.js)
 tools/deploy-api.mjs      npm run deploy:api[:staging|:prod]
 tools/shrink_pdf.py       shrink an oversized PDF (phone photos) on your own computer; see the file's header
-docs/                     overview, glossary, process flow
+docs/                     overview (spreadsheet parity and beyond), handover (taking over maintenance), glossary, process flow, history
 ```
 
 Apps Script has no modules: every file shares one global scope. Lib files are IIFEs that export one global
@@ -329,7 +342,8 @@ members use the Action column, the schedule sheet and the committee page instead
 - **Admin:** setup / repair tabs, self-check (also lists units under review), name new columns, test email,
   **Templates: create Doc / add missing tabs / number the tabs / rebuild catalog**, fake schedule, key new slots, install
   sheet triggers, digest now, mock folders / create folders (staging) / place by stage, **Anonymize this STAGING sheet**,
-  start Life to Eagle Logs, **Sort EBoR Booked by EBoR date**. Key 3 is imported on the Units page (**Import Key 3…**).
+  start Life to Eagle Logs, **Sort EBoR Booked by EBoR date**, and the temporary **Workbook survey** items (below).
+  Key 3 is imported on the Units page (**Import Key 3…**).
 
 | Task (committee member) | How |
 |---|---|
@@ -398,7 +412,13 @@ Tab labels show the count and "· n new" only (2026-11-28); the "Close?" / "Coun
 to spot a Scout redoing a project his unit already did, or borrowing another's. Unit · Scout (a link to the folder when the
 tracker has it: current records, Eagle Archive rows with a `_folder_id`, Closed Archive) · Project ·
 Beneficiary · Beneficiary address · Proposal approved · Status. Proposals not approved yet first ("In review · <stage>",
-amber edge), then the newest approval; no date last. A search box (every column) and a filter box under each heading
+amber edge), then the newest approval; no date last.
+Columns since 2026-11-29/30, in order: **Unit #** · **Project type** · **Proposal approved** · **Scout** · **EBoR date** ·
+**Project title** · **Beneficiary** · **Beneficiary address** · **Status**. *Project type* is the generic type from the
+workbook survey (tracking columns `survey_type`, `survey_desc`); hover it for the proposal's description, and the search
+box finds words in the description too. Headings can be **dragged to reorder** the columns for the visit (a reload
+brings back the default order); sorting holds while searching. A **Lien Doan** check box under the Unit heading keeps
+only Lien Doan units (Unit Info's "Lien Doan" column; `Projects.markLd`). A search box (every column) and a filter box under each heading
 (that column only; `filterColumns` in `web/js/tableSort.js`); every word typed must match; headings sort; at most 400 rows
 shown until the search narrows them. Read-only.
 
@@ -422,6 +442,10 @@ Tags come **after** the name.
   Proposals tab, next to the name on the other tabs. Sorting by Session still uses the stage's session only.
 - **Deep link:** `/committee/schedule?s=<slot key>` opens that session's details (time, place, members, Unit Board
   Members, ✎) once the fresh schedule is loaded; a session no longer on the schedule says so on the page.
+- **EBoRs tab** (Jim W., 2026-11-25, 0.98.0): the EBoR date has the **day of the week** in front (M T W Th F Sa Su). The
+  last column switches between **Last note** and **Unit meeting info** (the unit's meeting day, time, place and notes
+  from Unit Info: `Board.meetingInfo`, `reviewActions.js`), so a board can be offered at a time and place that suits the
+  troop or crew. The choice is remembered in the browser.
 - **Unit under review:** the Unit cell is yellow in every stage (Unit Info → Under Review).
 Sign-in lands here; `ccacNext` returns a member to the committee page they asked for.
 
@@ -492,7 +516,9 @@ plus Council's verification signature) and sometimes corrected documents. The se
 used (`Fwd:` / `Re:` prefixes are fine). The hourly trigger, right after the Formsite emails, files them:
 - **Which Scout:** the subject's name and unit through the same graded match as Formsite (`CouncilApp.matchRecord`):
   **Matched** = same first and last name in the unit; anything looser is **Check**.
-- **Which file is which:** one attachment = the Verified Application. Several: each is OCR'd (Drive converts a copy to a
+- **Which file is which:** one attachment = the Verified Application. Several: first by the **name Council's attachment
+  came with** ("Project Report …", "Rank Application …"; 0.88.0), else each is OCR'd (only files up to 2 MB: Drive can't
+  convert larger ones, which are left for a member to name with **✓ Council email checked**; Drive converts a copy to a
   Google Doc, read, deleted; the **Drive advanced service v3**) and recognised by its first page: Eagle Scout Rank
   Application, project workbook, statement of ambitions, letter of recommendation. Exactly one application = the
   Verified one; anything not recognised (or two applications) is **to identify**. Small images (signature logos) are skipped.
@@ -522,15 +548,34 @@ sent it remain for sending by hand.
 **Google Groups' 8 MB (2026-11-04):** the committee group (`committee-group@googlegroups.com`, a free Google
 Group) rejects messages over 8 MB, counted encoded (files + about a third): the group's copy bounces, everyone else
 gets it. The Outbox shows each file's size and the total, and warns when a Google Group (the committee group or any
-`@googlegroups.com` address) is in To / Cc and the email is near (80%) or over 8 MB, updating as To / Cc are edited;
-Send asks first when it is over (`Outbox.groupSize`; same rule in `web/js/outbox.js`). In practice: under ~6 MB of
-files when the group is copied.
+`@googlegroups.com` address) is in To / Cc and the email is near (80%) or over 8 MB, updating as To / Cc are edited
+(`Outbox.groupSize`; same rule in `web/js/outbox.js`). Since 2026-11-20 (0.89.0) Send no longer asks "Send anyway?":
+the warning is enough, and only the group's copy bounces. In practice: under ~6 MB of files when the group is copied.
 
 **Adding files to any waiting email** (the committee chair, 2026-11-02; e.g. a denial letter from the Council Advancement Chair):
 **📎 Attach a file** on the email (PDF, DOCX, PPTX, JPG, PNG, HEIC; up to `maxUploadMB` per file, about 18 MB of files per email).
 The file is stored in the Scout's folder → `Email attachments` (no Scout or no folder yet: intake folder → `Outbox attachments`)
 and listed on the email; the Scout's log gets "attached <file>". **✕** takes a file off the email (the Drive file stays).
 Only emails waiting in the Outbox (Unschedule a scheduled one first). Actions `outboxAttach`, `outboxDetach`.
+
+### Shrink PDFs (`web/js/pdfShrinkPlan.js`, `pdfShrink.js`, `lib/shrinkFiles.js`, `shrinkActions.js`; Jim W., 2026-11-30)
+
+A Scout's Proposal or workbook with full-size phone photos stored uncompressed can be far over the upload limit (one
+was 96 MB). Shrinking resamples **only photo-like images** (8-bit gray or RGB) drawn at more than about 230 dpi, to
+**200 dpi at the size they are drawn**, as JPEG (quality 0.8), in the same PDF object, so every page shows them at the
+same place and size; a new image is kept only when it is at most 80% of the old bytes. **Never touched:** images with
+transparency or used as a mask (signatures, stamps, logos), 1-bit and fax / JBIG2 scans, indexed, spot or CMYK colour,
+`/Decode` arrays, images under 200 KB, images not drawn by a page (annotation appearances); text, form fields and
+vector drawings stay as they are. BSA workbooks are decrypted first, as in the Sign Workshop. Three ways in:
+- **At upload** (`web/js/files.js`): a PDF over `maxUploadMB` chosen on the submit or update page is shrunk in the
+  Scout's browser and the smaller copy is what goes up.
+- **Dashboard → Scout detail → Shrink PDFs…** (committee members): lists the PDFs at the top of the Scout's folder and in
+  `Archive/`, Drive shortcuts to PDFs included (a member often drops a shortcut to the Scout's own copy); files over
+  5 MB are marked as worth shrinking. The browser downloads the file in 8 MB chunks, shrinks it and sends it back; it is
+  filed beside the original as `<name>-compressed.pdf` (replacing an older smaller copy of that name; at most 30 MB)
+  and logged. The original is not changed. Actions `shrinkList`, `shrinkChunk`, `shrinkSave`.
+- **`tools/shrink_pdf.py`** on a computer (Python with pikepdf and Pillow) for a file too big for the browser: the same
+  rules; writes `<name>-compressed.pdf` and never overwrites the original.
 
 ### Folder placement (`folderPlace.js`, `EagleDone.placeFor`)
 
@@ -602,6 +647,7 @@ Each dashboard row has an **Action** dropdown (⋯) with the actions allowed for
 | Mark "Close?"… | every open stage (not Eagle Earned, not Closed), **only rows not marked yet** | Why (required) → hidden `_close_flag`; amber "Close? <initials>" tag, reason on hover, counted in the tab's "Close?" number; logged. "New files" is left alone | | none |
 | Clear "Close?"… | the same stages, **only marked rows** | `_close_flag` cleared; optional note logged (with what it said). Close record… and Reopen… clear it too | | none |
 | ✓ Checked: nothing to do | any proposal/EBoR stage, **only rows with new files** | | | none (stops the new-files clock) |
+| ✓ Council email checked | **only rows with a red Formsite / Council tag** | Ticks **Checked** on this Scout's Council Applications / Council Verified rows; one log line. Files Council sent that the tool couldn't identify (`…_Council-Doc-NN`) are shown first (thumbnail, Open) to be named: project workbook, report pages, signature pages, merit badge record, statement, reference → `…_Council-<Type>.<ext>` (`CouncilVerified.IDENTIFY_TYPES`; Jim W., 2026-11-19, 0.86.0 to 0.87.0) | | none |
 
 Any committee member. Dates default to today, editable, never in the future; a changed date or an odd order is a
 warning first. The action is logged, moves the row and clears "new files". Columns are found by name
@@ -654,8 +700,6 @@ or today) opens it on any screen. The same save path as the dialog (`rowAction` 
   unsent drafts discarded (a sent one is reported). Files already saved in the folder stay. The undo ticket lives in the
   script cache (`eu:<recordId>`).
 
-, `lib/eborPaperwork.js`, `eborPaperworkActions.js`, `web/js/pdfPaperwork*.js`)
-
 **Photo of the signed page** (`web/js/pagePhoto.js`; step 2, 2026-11-17): for boards that sign on paper. On the Eagle
 earned page, **📷 Photo of the signed page…** takes or picks a photo (a phone's document scanner works best), lets the
 member turn it upright and drag the corners in to the edges of the paper, then builds the signed application in the
@@ -703,7 +747,10 @@ District Advancement Committee / Council representative (at least one), and sign
 dialog (ink palette: black, dark blue, blue, purple, dark green, brown, rust, dark red). Signatures live in the page
 only; nothing leaves the browser until **Save**. Saving files `<Name>-<Unit>_EagleApplication-Signed.pdf` in the Scout's folder, moves the Verified Application and earlier versions to Archive,
 drafts "Council: Eagle paperwork" in the Outbox (the existing path), logs it, and **moves the row to Eagle Earned**
-(2026-11-17: EBoR Date = the board's date, painted; Eagles to Date +1, kept in `_eagle_no`). The congratulations is its own
+(2026-11-17: EBoR Date = the board's date, painted; Eagles to Date +1, kept in `_eagle_no`).
+**Save is refused while any signature box is empty** (a pop-up names the missing signers; use **Save partial…** for anyone
+not in the room; the server checks the signers too. Jim W., 2026-11-20, 0.93.0 to 0.94.0, after an unsigned application
+reached Council). The congratulations is its own
 step: *Send congratulations…* on the dashboard (from a phone with the photos at the event, or later). *Eagle earned…* on a row
 whose paperwork already went to Council asks for photos only and drafts the congratulations only. Actions: `eborPaperworkChoices`, `Scout`, `Start`, `Upload`, `Finish`, `DemoReset`.
 
@@ -721,7 +768,7 @@ path against a fake Drive and fails on any tracking, Scout-log or Council call.
 The Settings keys `advancementReportTemplateId`, `districtName` and `advancementTitle` are no longer read (2026-11-17); rows
 left on the Settings tab are harmless.
 
-### Signing outside the room (`lib/signatures.js`, `remoteSigningActions.js`; Jim W., 2026-11-12; vault `ebor-remote-signing-design.md`)
+### Signing outside the room (`lib/signatures.js`, `remoteSigningActions.js`; Jim W., 2026-11-12; design note `ebor-remote-signing-design.md`, kept outside the repo (see docs/handover.md))
 
 The fallback when the board's paperwork can't all be signed in the room (no laptop, no internet). In Dev with the
 paperwork page.
@@ -854,7 +901,7 @@ normal Approved path above.
   pen is in use (`acceptPadPointer`), smoothed strokes, pressure sets width for pens, **Undo** and Clear; changing the ink
   recolours the drawing.
 - **Coming:** page tools (insert supporting pages before the approval page, keep/delete, reorder, merge PDFs and
-  photos, save as a new Proposal version), then compression.
+  photos, save as a new Proposal version). Compression is done: see **Shrink PDFs**.
 
 ### Committee schedule page (`/committee/schedule`)
 
@@ -934,6 +981,11 @@ Design note (kept outside the repo).
   small group seeing each other in To is fine (some urgency, and one copy for the committee instead of one per Scout).
   Template tabs **1.4.d / 2.2.d / 4.1.i "Open times: …"** (`firstNames`, `type`, `times`, `pageLink`; Review). `lib/openTimes.js`,
   `openTimesActions.js`.
+- **Ask what times work…** (Jim W., 2026-11-20, 0.96.0; button in the **✉ Open times** dialog; `actionOpenTimesAsk_` in
+  `openTimesActions.js`): *before* opening sessions, ask the Scouts ready to book a type which days and times suit them.
+  Pick the type, tick the Scouts, type when ("this weekend"); **one** email (template **1.4.e Ask for times**) To the ticked
+  Scouts, Cc their parents/guardians + the committee, drafted into the Outbox with **Reply to: Me only** so the answers come
+  to the member. No open times are needed.
 - Rows are written to the schedule sheet in date order; each change is logged on the Activity tab ("Schedule").
 - **Highlight my sessions** (legend switch, on by default, remembered per browser): a gold ring around every session
   you're on (your initials in its committee members). The border keeps meaning type / reserved / unstaffed.
@@ -1002,6 +1054,11 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   same or no birth date on the record (old-system rows; "Owen Fairbanks" = "Owen Patrick Fairbanks"). A promoted Scout is
   signed in on that browser. `/confirm` stays for submissions made before email-first (Unconfirmed rows).
   Intake Queue Action column: Promote / Mark as spam.
+- **Required on a new submission** (Jim W., 2026-11-19, 0.90.0; `Intake.FIELDS` `newRequired`): Scout phone, BSA ID and
+  the **Life Board of Review date** (Intake Queue column `Life BOR Date`), on top of name, unit, birth date, Scout email,
+  parent/guardian email, project title and beneficiary. Older records are not forced to have them on a Scout Update.
+  The Scout also ticks each of the **four Proposal Page H signatures** (Eagle Scout candidate, beneficiary, unit leader,
+  unit committee; `Intake.signatures`); the form can't be sent until all four are confirmed.
 - Folders keep only the latest file of each type at the top; older versions go to `Archive/`.
 - **Parent/guardian email (2026-11-08):** required on the first-time form and must differ from the Scout's own address
   (an adult is copied on every email). A row without one of its own (old-system, hand-made) makes the Scout Update page
@@ -1009,7 +1066,10 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
 - **Scout Update** (`/update`): files and the editable details (phone, BSA ID, project title, beneficiary, address,
   coach, fundraising). A **"Briefly describe what you changed"** box (500 characters, counter; required when a
   file is sent) goes into the log as `10/26 Scout description of updates: "…"` (one line, on top) and into the
-  receipt (`{description}` in 1.5.a). A new project title on a Proposal Not Approved row restarts the review (→ Proposal Received).
+  receipt (`{description}` in 1.5.a). **Anything new on a Proposal Not Approved row** (a file or a changed detail, from the
+  Scout's update, the first-time form or a member's Add files…) is a new submission: the row goes back to Proposal
+  Received and the review starts over (Jim W., 2026-11-19, 0.85.0; `ScoutFiles.restartsReview`; before that only a new
+  project title did).
 
 ### Scout and unit pages (2026-10-24)
 
@@ -1019,6 +1079,9 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
 - **Change time** (one step, `changeBooking`): books the new time first, then withdraws the old invitation; if the
   new booking fails the old time is taken back. Same rules as cancel (not shadow, 24 h cutoff) and booking (lead
   time, adult 21+). "No open times" now says the committee adds times regularly.
+- **Other open times** (Jim W., 2026-11-23, 0.97.0; `Booking.otherTimes`): a booked Scout's page says when other times of
+  the same type are open ("2 earlier times are open"), because members often open earlier times and Scouts didn't know
+  they could move. **Change time** names both times in its confirm; the old one is released only once the new one is booked.
 - **Your unit's Eagle candidates** on the unit page: read-only name, stage, age (amber from 17, red from 17.5),
   approval date; active stages only; never notes. Settings `unitPipeline` FALSE hides it.
 
@@ -1039,6 +1102,10 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
 - On booking: schedule row filled, Calendar invite (Pre-Review: Meet link, guests visible; Review/EBoR: location,
   guests hidden), tracking Date/Who filled, row moved to the Booked section (from the stages before it), log line,
   confirmation email. Cancel reverses it.
+- **Members named once booked** (Jim W., 2026-11-19, 0.89.0; `Booking` rules `showWho` / `pickWho`): the Scout's page and
+  the booking email name the committee members on every booked session type. While picking a time, only Pre-Review
+  Calls show names; Proposal Reviews and EBoRs don't, so nobody picks a time by who is on it. (Until then the Proposal
+  Review panel and the EBoR stayed unnamed.)
 - **Invite sync** (on schedule edits, hourly, committee page): members added → invited; removed → taken off (Google
   sends a cancellation); moved row → invite moved and the Scout emailed.
 - **EBoR:** Booked / Moved / Cancelled is **one email** (4.1.a / b / c, Jim W. 2026-10-29): To the Scout **and** the
@@ -1114,21 +1181,20 @@ Run by `digestHourly`; each fires once (Script Properties `bm:` / `pb:` / `br:`)
 ### Dev page (`/committee/dev`, every committee member)
 
 Experimental pages live here until the committee has tried them, then move to their real home (Jim W., 2026-11-12).
-Now: the EBoR paperwork page; Old-way bookings: send calendar invitations (moved from Admin, being retired;
-described under the Admin page below).
+Now: the EBoR paperwork page (with signing outside the room).
 
 ### Admin page (`/committee/admin`, every committee member)
 
 Sub-tabs (2026-11-12): **Needs attention** (web submissions, comparisons to review, unit requests; count badge),
 **Email** (email the units, drafts for several Scouts, template preview), **Year-end** (the two January archives).
-`#attention` / `#email` / `#yearend` / `#settings` in the address bar opens that tab. Plan for People / Settings /
-System tabs: vault `admin-ui-plan.md`.
+`#attention` / `#email` / `#yearend` / `#settings` in the address bar opens that tab. Admin-role tabs: **Settings**,
+**People**, **System** (below).
 
 **Admin role (2026-11-12):** Committee tab column **Role** (blank | Admin | Support; Setup / repair adds the column). The
 Settings adminEmail always has Admin too. Admin-only tabs are hidden for others and every Admin-only action checks the
 role on the server (`adminMe_`, `Access.isAdmin`).
 
-**Support role** (Jim W., 2026-11-12; vault `ebor-remote-signing-design.md`): someone who supports the install without
+**Support role** (Jim W., 2026-11-12; design note `ebor-remote-signing-design.md`, kept outside the repo (see docs/handover.md)): someone who supports the install without
 being a working member (e.g. the maintainer, if other districts adopt the tool). Admin powers and the committee pages
 (test, demo, troubleshoot), but **left out of the working committee**: `committee_()` (staffing, Who, suggestions,
 calendar guests, choices, "no committee member" checks) drops Support rows; identity checks (sign-in, committee pages,
@@ -1300,6 +1366,17 @@ Mock folders (staging), start logs, name new columns, key new slots. (The one-ti
 October–November 2026 were removed on 2026-11-29: Migration, the folder report, schedule check, flag new files, fetch
 Formsite links, the Eagle Archive folder matcher and the old-drive copy; the letters-of-reference cleanup followed.) Hand-inserted rows get a Record ID the next time the scripts read the tab. If the triggers are
 off, the sheet works by hand as before; an Action value that stays in its cell is the visible sign.
+
+### Workbook survey (TEMPORARY; `surveyActions.js`, `lib/workbookSurvey.js`; Jim W., 2026-11-29)
+
+A one-time survey of the past Scout folders (which file is the Proposal or workbook, the project's generic type and a
+short description), done outside the tool. Sheet menu **Admin → Workbook survey:** *export inventory* (CSV files of every
+file in the year folders and each folder's record, at the top of the Scouts folder; read-only), *pack files for
+analysis* (copies picked files into zip packs, a few minutes at a time, then carries on by itself), *import results*
+(writes the survey columns, e.g. `survey_type`, `survey_desc`, on the tracking and Eagle Archive tabs by folder; rebuilds
+the "Workbook Survey Renames" tab of proposed renames with check boxes), *apply checked renames* (never renames a name the
+tracker made; renames can be restored) and *remove packs*. The Projects tab's type column comes from it. **To be removed**
+once the survey is no longer needed: these files, the menu items and their tests, after "Workbook survey: remove packs".
 
 ## Not committed
 
