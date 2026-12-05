@@ -1067,9 +1067,13 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   coach, fundraising). A **"Briefly describe what you changed"** box (500 characters, counter; required when a
   file is sent) goes into the log as `10/26 Scout description of updates: "…"` (one line, on top) and into the
   receipt (`{description}` in 1.5.a). **Anything new on a Proposal Not Approved row** (a file or a changed detail, from the
-  Scout's update, the first-time form or a member's Add files…) is a new submission: the row goes back to Proposal
-  Received and the review starts over (Jim W., 2026-11-19, 0.85.0; `ScoutFiles.restartsReview`; before that only a new
-  project title did).
+  Scout's update, the first-time form or a member's Add files…) is a new submission. The row **stays in Proposal Not
+  Approved** with new files waiting and a log line, and the committee picks the next step from the row's Action menu:
+  **Treat as revisions** (→ Revisions Requested for Review; the usual case, the same project reworked) or **New project:
+  start over** (→ Proposal Received, the full path again). Neither sends an email; the note goes into the log
+  (Jim W., 2026-12-05, 0.103.0; `ScoutFiles.newAfterDenial`. From 2026-11-19, 0.85.0, the row went back to Proposal
+  Received by itself; before that only a new project title did). Any other move out of the usual path: Scout detail →
+  Info → **Advanced: move to another stage…** (reason required, logged, no emails).
 
 ### Scout and unit pages (2026-10-24)
 

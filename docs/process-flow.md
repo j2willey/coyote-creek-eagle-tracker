@@ -107,7 +107,8 @@ flowchart TD
   BA -. "Close record" .-> CL
   CL -. "Reopen (back where it came from)" .-> NA
   RB -. "Review outcome: not approved" .-> NA
-  NA -. "any new submission<br/>(update, form, Add files…)" .-> PRC
+  NA -. "new submission, then Action:<br/>treat as revisions (usual)" .-> IR
+  NA -. "new submission, then Action:<br/>new project, start over" .-> PRC
   PRC -. "Action" .-> BA
 ```
 

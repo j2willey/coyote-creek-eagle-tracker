@@ -71,16 +71,20 @@ var ScoutFiles = (function () {
 
   /**
    * Anything new on a Proposal Not Approved row (a file or a changed detail, from the Scout, the first-time form or a
-   * member's "Add files…") is a new submission: the row goes back to Proposal Received and review starts over. The
-   * committee reviews what came in; a reworked project may keep its title (Jim W., 2026-11-19; was title-only, 10/18).
+   * member's "Add files…") is a new submission. The row STAYS in Proposal Not Approved with new files waiting, and the
+   * committee picks where it goes from the row's Action menu (lib/stageActions.js): Revisions Requested for Review (the
+   * usual case: the same project, reworked) or Proposal Received (a genuinely new project; the full path again).
+   * Jim W., 2026-12-05; from 2026-11-19 the row went back to Proposal Received by itself ("review starts over"), which
+   * sent reworked projects back to the start meant for brand-new proposals.
    */
-  function restartsReview(sectionKey, changes, files) {
+  function newAfterDenial(sectionKey, changes, files) {
     return sectionKey === 'proposal_not_approved' && ((changes || []).length > 0 || (files || []).length > 0);
   }
 
-  /** "11/19 [tool] New submission after Proposal Not Approved: moved to Proposal Received (review starts over)" */
-  function restartLine(shortDate, toLabel) {
-    return shortDate + ' [tool] New submission after Proposal Not Approved: moved to ' + str(toLabel) + ' (review starts over)';
+  /** "12/5 [tool] New submission after Proposal Not Approved: waiting for the committee to pick the next step" */
+  function newAfterDenialLine(shortDate) {
+    return shortDate + ' [tool] New submission after Proposal Not Approved: waiting for the committee to pick the next step ' +
+      '(Revisions Requested for Review, or Proposal Received for a new project)';
   }
 
   function describeChanges(changes) {
@@ -194,7 +198,7 @@ var ScoutFiles = (function () {
   return {
     requestCell: requestCell, requestFor: requestFor,
     DESCRIPTION_MAX: DESCRIPTION_MAX, cleanDescription: cleanDescription, descriptionLine: descriptionLine,
-    restartsReview: restartsReview, restartLine: restartLine,
+    newAfterDenial: newAfterDenial, newAfterDenialLine: newAfterDenialLine,
     ARCHIVE: ARCHIVE, EDITABLE: EDITABLE, READONLY: READONLY,
     parseStandardName: parseStandardName, existingVersions: existingVersions, toArchive: toArchive,
     diff: diff, show: show, renamePlan: renamePlan, describeChanges: describeChanges, noteLine: noteLine, prependNote: prependNote,

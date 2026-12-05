@@ -143,17 +143,16 @@ function addRecordNote_(recordId, line) {
 }
 
 /**
- * After new files or details were filed on rec (read before the update): a Proposal Not Approved row goes back to
- * Proposal Received with a log line (lib/scoutFiles.js restartsReview). Every path that adds to a record calls this:
- * Scout Update, a first-time form matched to the record, a member's "Add files…". -> section key moved to, or ''.
+ * After new files or details were filed on rec (read before the update): a Proposal Not Approved row stays where it is,
+ * with new files waiting and a log line, until the committee picks the next step from the row's Action menu
+ * (lib/scoutFiles.js newAfterDenial; 2026-12-05). Every path that adds to a record calls this: Scout Update, a
+ * first-time form matched to the record, a member's "Add files…". -> true when it was such a row.
  */
-function restartAfterDenial_(rec, changes, files) {
-  if (!rec || !ScoutFiles.restartsReview(rec.section, changes, files)) return '';
-  var to = 'proposal_received';
-  try { Records.move(rec.recordId, to); }
-  catch (e) { to = 'proposal_incomplete'; Records.move(rec.recordId, to); }   // tab without a Proposal Received row yet
-  addRecordNote_(rec.recordId, ScoutFiles.restartLine(Intake.shortDate(new Date()), SettingsModel.sectionLabel(getSettings_(), to)));
-  return to;
+function noteNewAfterDenial_(rec, changes, files) {
+  if (!rec || !ScoutFiles.newAfterDenial(rec.section, changes, files)) return false;
+  if (!(files || []).length) raisePending_(rec.recordId);     // changed details only: still the committee's move
+  addRecordNote_(rec.recordId, ScoutFiles.newAfterDenialLine(Intake.shortDate(new Date())));
+  return true;
 }
 
 // ---------- session + ownership ----------
@@ -290,7 +289,7 @@ function actionFinishUpdate_(req) {
   addRecordNote_(ctx.recordId, ScoutFiles.noteLine(Intake.shortDate(new Date()), 'Scout Update', res.names, ctx.changes));
   var dLine = ScoutFiles.descriptionLine(Intake.shortDate(new Date()), ctx.description);
   if (dLine) addRecordNote_(ctx.recordId, dLine);                  // the Scout's own words, on top of the log
-  var restarted = restartAfterDenial_(rec, ctx.changes, res.names);
+  var afterDenial = noteNewAfterDenial_(rec, ctx.changes, res.names);
   CacheService.getScriptCache().remove('uu:' + req.uploadToken);
 
   var s = getSettings_();
@@ -300,6 +299,6 @@ function actionFinishUpdate_(req) {
     changes: ScoutFiles.describeChanges(ctx.changes), description: ctx.description || '', pageLink: String(s.webOrigin).replace(/\/+$/, '') + '/signin' }, { to: familyMsg_(rec.fields, s.committeeGroupEmail).to, cc: familyMsg_(rec.fields, s.committeeGroupEmail).cc, keepCc: familyMsg_(rec.fields).keepCc,
     subject: m.subject, body: m.body });
   return { message: 'Thank you. Your update is in, and we emailed a receipt.' +
-      (restarted ? ' The committee will review it as a new Proposal.' : ''), files: res.names,
+      (afterDenial ? ' The committee will look at it and let you know the next step.' : ''), files: res.names,
     changes: ScoutFiles.describeChanges(ctx.changes) };
 }
