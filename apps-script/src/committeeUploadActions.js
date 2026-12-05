@@ -3,7 +3,7 @@
  * uploading it, and on staging to test without signing in as the Scout. Dashboard → Scout detail → "Add files…".
  * Same path as a Scout Update (attachFiles_): standard name, next version, older versions to Archive, "New files"
  * raised. Logged as "[JW] Files added for the Scout: …". No receipt email to the family. On a Proposal Not Approved
- * row the row moves back to Proposal Received (restartAfterDenial_, scoutUpdate.js).
+ * row the row stays put until the committee picks the next step (noteNewAfterDenial_, scoutUpdate.js).
  *
  * Router actions (committee members only):
  *   committeeUploadStart  {session, recordId, note}          -> {uploadToken, tags}
@@ -49,10 +49,10 @@ function actionCommitteeUploadFinish_(req) {
   var res = attachFiles_(rec, uploads);
   addRecordNote_(rec.recordId, Intake.shortDate(new Date()) + ' [' + (c.me.initials || c.email) + '] Files added for the Scout: ' +
     res.names.join(', ') + (ctx.note ? '. Note: ' + ctx.note : ''));
-  var restarted = restartAfterDenial_(rec, [], res.names);      // Proposal Not Approved → Proposal Received (2026-11-19)
+  var afterDenial = noteNewAfterDenial_(rec, [], res.names);    // Proposal Not Approved: the committee picks the next step (2026-12-05)
   CacheService.getScriptCache().remove('cu:' + req.uploadToken);
   return { message: 'Filed in ' + rec.fields.scout_name + '\'s folder: ' + res.names.join(', ') + '. ' +
-      (restarted ? 'It was Proposal Not Approved, so the row moved to ' + SettingsModel.sectionLabel(getSettings_(), restarted) + ' (review starts over).'
+      (afterDenial ? 'It is in Proposal Not Approved: pick the next step from the row\'s Action menu (Revisions Requested for Review, or Proposal Received for a new project).'
                  : 'The row shows New files until someone acts on it.'),
     files: res.names };
 }

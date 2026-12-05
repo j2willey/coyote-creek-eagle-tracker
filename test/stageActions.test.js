@@ -26,11 +26,17 @@ describe('StageActions', () => {
     expect(SA.forSection('intake_revisions').map(a => a.key)).toEqual(['review_ok', 'intake_revisions', 'not_approved', 'checked', 'flag_close', 'unflag_close', 'followup']);
     expect(SA.forSection('review_to_book').map(a => a.key)).toEqual(['resend_review', 'book_review', 'checked', 'flag_close', 'unflag_close', 'followup']);
     expect(SA.forSection('proposal_revisions').map(a => a.key)).toEqual(['review_outcome', 'checked', 'flag_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('proposal_not_approved').map(a => a.key)).toEqual(['close', 'keep_open', 'flag_close', 'unflag_close', 'followup']);   // no stage moves from here; Closed records (2026-11-10)
+    // after a new submission the committee picks Revisions Requested for Review or Proposal Received (2026-12-05); Closed records (2026-11-10)
+    expect(SA.forSection('proposal_not_approved').map(a => a.key)).toEqual(['denied_revisions', 'denied_restart', 'close', 'keep_open', 'flag_close', 'unflag_close', 'followup']);
     expect(SA.forSection('app_verified').map(a => a.key)).toEqual(['book_ebor', 'resend_ebor', 'checked', 'flag_close', 'unflag_close', 'followup']);
     expect(SA.forSection('ebor_booked').map(a => a.key)).toEqual(['eagle_earned', 'ebor_paused', 'eagle_not_awarded', 'checked', 'flag_close', 'unflag_close', 'followup']);
     expect(SA.forSection('ebor_paused').map(a => a.key)).toEqual(['book_ebor', 'paused_not_awarded', 'close', 'keep_open', 'flag_close', 'unflag_close', 'followup']);
     expect(SA.plan({ section: 'ebor_paused', action: 'paused_not_awarded', note: 'x', cols: {} })).toMatchObject({ errors: [], warnings: [], set: {}, to: 'eagle_not_awarded' });
+    // out of Proposal Not Approved: the committee picks (2026-12-05); no email, so no "no note" warning
+    expect(SA.plan({ section: 'proposal_not_approved', action: 'denied_revisions', cols: {} })).toMatchObject({ errors: [], warnings: [], to: 'intake_revisions' });
+    expect(SA.plan({ section: 'proposal_not_approved', action: 'denied_restart', cols: {} })).toMatchObject({ errors: [], warnings: [], to: 'proposal_received' });
+    expect(SA.plan({ section: 'proposal_received', action: 'denied_restart', cols: {} }).errors.length).toBe(1);
+    expect(SA.forSection('proposal_not_approved')[0].emailHint).toMatch(/^No email is sent/);
     expect(SA.forSection('eagle_earned').map(a => a.key)).toEqual(['paperwork', 'congrats', 'svmbc_received']);
     expect(SA.resolveColumns(['signed_eagle_application_and.date', 'signed_eagle_application_and.who', 'eagle_earned.svmbc_received'], {}))
       .toMatchObject({ signedSent: 'signed_eagle_application_and.date', svmbcReceived: 'eagle_earned.svmbc_received' });
