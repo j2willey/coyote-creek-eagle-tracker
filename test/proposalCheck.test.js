@@ -219,3 +219,11 @@ describe.runIf(fs.existsSync(WB_2026))('extractProposal on the real blank 2026 w
     expect(r.check).toContain('No signature seen in the box for Beneficiary approval (page 11).');
   });
 });
+
+describe('Settings: the submissionCheck switch', () => {
+  const SettingsModel = require('../apps-script/src/lib/settingsModel.js');
+  it('is on by default and FALSE turns it off', () => {
+    expect(SettingsModel.parse([['Key', 'Value']]).submissionCheck).toBe(true);
+    expect(SettingsModel.parse([['Key', 'Value'], ['submissionCheck', 'FALSE']]).submissionCheck).toBe(false);
+  });
+});

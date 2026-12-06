@@ -60,6 +60,7 @@ var SettingsView = (function () {
       ['intakePurgeDays', 'Unconfirmed submissions purged after this many days'],
       ['maxUploadMB', 'Largest file a Scout can upload (MB)'],
       ['intakeLinkHours', '"Start your Proposal" link lifetime (hours, at most 6)'],
+      ['submissionCheck', 'Submission Check of each new Proposal (🟢/🟡/🔴 tag, Log, Outbox draft); FALSE = off'],
       ['unitPipeline', 'Unit page: read-only list of the unit\'s Eagle candidates']] },
     { id: 'signin', label: 'Sign-in and security', who: 'Jim W.', keys: [
       ['signinCode', 'The sign-in email also carries a 6-digit code'],

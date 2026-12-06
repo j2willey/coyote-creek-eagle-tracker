@@ -305,6 +305,7 @@ The production cutover steps (folders, logs, Unit Info highlight, protections) a
 | `signinCode` | FALSE | TRUE: the sign-in email also carries a 6-digit code, typed on the page that asked (5 tries; one waiting code per browser; using the link or the code uses up both). For iPhone email apps that open links in their own browser |
 | `linkBrowserCheck` | log | Sign-in link opened in a different browser than the one that asked: `off`, `log` (record in `_SignIns` only), `enforce` (blocked, with a "Send a fresh link to this browser" button) |
 | `intakeLinkHours` | 6 | "Start your Proposal" link lifetime (max 6) |
+| `submissionCheck` | TRUE | Submission Check of each new Proposal (🟢/🟡/🔴 tag and column, Log line, Pending Outbox draft). FALSE turns it off: the uploads keep nothing, no flag, line or draft; flags already written stay |
 | `parentsSignIn` | FALSE | TRUE lets parent/guardian addresses sign in to the Scout's record |
 | `digestHours`, `digestTo` | 6 PM, | Committee digest schedule and recipients |
 | `intakeConfirmDays`, `intakePurgeDays`, `maxUploadMB` | 7, 14, 20 | Intake |
@@ -1074,7 +1075,7 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   district other than Coyote Creek, a unit number unlike the form's, a broken email, a separate Signatures file, a scan,
   a flattened PDF (the 2026 signature boxes are still read), the 2023a workbook, no check data. Signatures count when
   anything is drawn in the box (pen strokes, Fill & Sign ink, an image, a typed name, a digital signature's appearance).
-  A member's "Add files…" is not checked.
+  A member's "Add files…" is not checked. Settings `submissionCheck` = FALSE turns the whole check off.
 - Folders keep only the latest file of each type at the top; older versions go to `Archive/`.
 - **Parent/guardian email (2026-11-08):** required on the first-time form and must differ from the Scout's own address
   (an adult is copied on every email). A row without one of its own (old-system, hand-made) makes the Scout Update page
