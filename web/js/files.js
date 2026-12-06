@@ -105,3 +105,17 @@ export function readBase64(file) {
 /** Progress text for one upload; warns that big files take a while on a phone. */
 export const uploadText = (i, n, file) =>
   `Uploading file ${i + 1} of ${n}: ${file.name} (${sizeText(file.size)})…` + (file.size > 5 * 1024 * 1024 ? ' This can take a minute.' : '');
+
+/**
+ * Submission Check (2026-12-06): read a Proposal (ESSPP) PDF in this browser for the committee's automatic check
+ * (web/js/proposalCheck.js; rules on the server, lib/proposalCheck.js). Nothing is shown to the Scout. Never throws and
+ * gives up after 20 s: -> the JSON string for the upload's `check` field.
+ */
+export async function essppCheck(file) {
+  try {
+    const [{ proposalCheckJson }, { ensurePdfLibs }] = await Promise.all([import('./proposalCheck.js'), import('./pdfWorkshop.js')]);
+    return await proposalCheckJson(file, ensurePdfLibs);
+  } catch (e) {
+    return JSON.stringify({ v: 1, error: 'check unavailable: ' + String((e && e.message) || e).slice(0, 150) });
+  }
+}

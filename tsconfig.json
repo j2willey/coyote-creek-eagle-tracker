@@ -11,7 +11,8 @@
     "skipLibCheck": true
   },
   "include": [
-    "web/js/pdf*.js"
+    "web/js/pdf*.js",
+    "web/js/proposalCheck.js"
   ]
 }
 

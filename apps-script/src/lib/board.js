@@ -172,6 +172,9 @@ var Board = (function () {
           followup: pick(r.sessions && r.sessions.Followup),
           // Proposal Approved with committee signatures still out (Signing column): {waiting: ['CD'], since, signed}
           signing: r.section === 'proposal_approved' && r.signing ? r.signing : null,
+          // Submission Check (2026-12-06, lib/proposalCheck.js): {flag: 'green'|'yellow'|'red', text} while the
+          // Proposal waits for the Intake Check (Proposal Received / Incomplete); null otherwise
+          check: CHECK_SECTIONS.indexOf(r.section) >= 0 ? submissionCheck(r.submissionCheck) : null,
           formsite: r.formsite && str(r.formsite.why) ? { why: str(r.formsite.why), folder: str(r.formsite.folder) } : null,
           boardSize: r.section === 'ebor_booked' && typeof r.boardSize === 'number' ? r.boardSize : null,
           boardState: r.section === 'ebor_booked' && typeof r.boardSize === 'number'
@@ -187,6 +190,15 @@ var Board = (function () {
       return { key: t.key, label: t.label, cols: t.cols, stage: !!t.stage, ageLocked: t.ageAt === 'ebor',
         count: rows, pending: pend, council: council, closedGroup: t.closedGroup || '', closedCount: closedRows, closeReview: review, groups: groups };
     });
+  }
+
+  var CHECK_SECTIONS = ['proposal_received', 'proposal_incomplete'];
+  /** The "Submission check" cell ("🔴 Missing 12/6: Scout: email (+3 more)") -> {flag, text}; null when empty. */
+  function submissionCheck(cell) {
+    var t = str(cell);
+    if (!t) return null;
+    var flag = /^🟢/.test(t) ? 'green' : /^🔴/.test(t) ? 'red' : 'yellow';
+    return { flag: flag, text: t };
   }
 
   function session(r) {
@@ -208,7 +220,8 @@ var Board = (function () {
   }
 
   return { TABS: TABS, age: age, firstLine: firstLine, build: build, congratsOpen: congratsOpen, councilWait: councilWait, councilWaiting: councilWaiting,
-    eborBand: eborBand, dayAbbr: dayAbbr, meetingInfo: meetingInfo, monthCounts: monthCounts, nextSessions: nextSessions, SESSION_OF: SESSION_OF };
+    eborBand: eborBand, dayAbbr: dayAbbr, meetingInfo: meetingInfo, monthCounts: monthCounts, nextSessions: nextSessions, SESSION_OF: SESSION_OF,
+    submissionCheck: submissionCheck };
 })();
 
 if (typeof module !== 'undefined') module.exports = Board;

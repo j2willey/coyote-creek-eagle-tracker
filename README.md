@@ -305,6 +305,7 @@ The production cutover steps (folders, logs, Unit Info highlight, protections) a
 | `signinCode` | FALSE | TRUE: the sign-in email also carries a 6-digit code, typed on the page that asked (5 tries; one waiting code per browser; using the link or the code uses up both). For iPhone email apps that open links in their own browser |
 | `linkBrowserCheck` | log | Sign-in link opened in a different browser than the one that asked: `off`, `log` (record in `_SignIns` only), `enforce` (blocked, with a "Send a fresh link to this browser" button) |
 | `intakeLinkHours` | 6 | "Start your Proposal" link lifetime (max 6) |
+| `submissionCheck` | TRUE | Submission Check of each new Proposal (🟢/🟡/🔴 tag and column, Log line, Pending Outbox draft). FALSE turns it off: the uploads keep nothing, no flag, line or draft; flags already written stay |
 | `parentsSignIn` | FALSE | TRUE lets parent/guardian addresses sign in to the Scout's record |
 | `digestHours`, `digestTo` | 6 PM, | Committee digest schedule and recipients |
 | `intakeConfirmDays`, `intakePurgeDays`, `maxUploadMB` | 7, 14, 20 | Intake |
@@ -1059,6 +1060,22 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   parent/guardian email, project title and beneficiary. Older records are not forced to have them on a Scout Update.
   The Scout also ticks each of the **four Proposal Page H signatures** (Eagle Scout candidate, beneficiary, unit leader,
   unit committee; `Intake.signatures`); the form can't be sent until all four are confirmed.
+- **Submission Check** (Jim W., 2026-12-06; `web/js/proposalCheck.js` reads, `lib/proposalCheck.js` decides,
+  `submissionCheck.js` files). When a Scout uploads an ESSPP (first-time form or Scout Update), the browser reads the
+  PDF with pdf.js (the official workbooks are AESV3-encrypted, which Apps Script can't open) and sends what it found as
+  the upload's `check` field (kept in the Uploads Log's **Check** column until used, then replaced by the flag). Nothing
+  is shown to the Scout, and a failure never blocks the upload (20 s limit). After filing, the record gets
+  **🟢 Ready / 🟡 Check / 🔴 Missing** in the tracking tab's **Submission check** column (added after Unit, also by
+  Setup / repair) and as a tag on the dashboard (Proposal Received / Incomplete), the full list goes into the Log, and
+  when there is something to tell the Scout (and the row is still in Proposal Received / Incomplete) a
+  **"Proposal incomplete"** email with the list waits **Pending in the Outbox**, created by "Submission check". Nothing is
+  sent and the stage never changes by itself. Red: the Scout's details, unit, district, council, parent/guardian
+  name/email/phone, a blank written section (pages 7–10, hours table, cost estimate, Fundraising Yes/No), a missing
+  signature or its date, the beneficiary's "Yes". Yellow: the adults' contact details, a council other than SVMBC or a
+  district other than Coyote Creek, a unit number unlike the form's, a broken email, a separate Signatures file, a scan,
+  a flattened PDF (the 2026 signature boxes are still read), the 2023a workbook, no check data. Signatures count when
+  anything is drawn in the box (pen strokes, Fill & Sign ink, an image, a typed name, a digital signature's appearance).
+  A member's "Add files…" is not checked. Settings `submissionCheck` = FALSE turns the whole check off.
 - Folders keep only the latest file of each type at the top; older versions go to `Archive/`.
 - **Parent/guardian email (2026-11-08):** required on the first-time form and must differ from the Scout's own address
   (an adult is copied on every email). A row without one of its own (old-system, hand-made) makes the Scout Update page

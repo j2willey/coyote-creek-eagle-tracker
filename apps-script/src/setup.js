@@ -136,6 +136,11 @@ function setupTabs_() {
     Records.invalidate();
   }
   catch (e) { created.push(ProposalOutcome.SIGNING_LABEL + ' column skipped: ' + e.message); }
+  try {
+    var hadCheck = Records.columns().indexOf(SUBMISSION_CHECK_COLUMN) >= 0;
+    if (!hadCheck && ensureSubmissionCheckColumn_()) created.push(SUBMISSION_CHECK_LABEL + ' column');
+  }
+  catch (e) { created.push(SUBMISSION_CHECK_LABEL + ' column skipped: ' + e.message); }
   try { var sh2 = syncSectionHeaders_(); if (sh2.length) created.push('section names: ' + sh2.join(', ')); }
   catch (e) { created.push('Section names skipped: ' + e.message); }
   try { var hc = ensureHiddenColumns_(); if (hc.length) created.push('hidden columns: ' + hc.join(', ')); }

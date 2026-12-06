@@ -130,7 +130,7 @@
 
   <script type="module">
     import { api, browserInfo } from './js/api.js';
-    import { addFileRow as fileRow, chosenFiles, readBase64, uploadText } from './js/files.js';
+    import { addFileRow as fileRow, chosenFiles, readBase64, uploadText, essppCheck } from './js/files.js';
     const $ = (id) => document.getElementById(id);
     const TAGS = ['ESSPP', 'Signatures', 'Slides', 'Photo', 'Other'];
     const FIELDS = ['scout_name', 'preferred_name', 'unit_type', 'unit_number', 'birth_date', 'scout_email', 'parent_email', 'scout_phone', 'bsa_id', 'life_bor_date',
@@ -205,7 +205,9 @@
         ({ uploadToken } = await api('submitIntake', data));
         for (let i = 0; i < files.length; i++) {
           say(uploadText(i, files.length, files[i].file));
-          await api('uploadIntakeFile', { uploadToken, name: files[i].file.name, tag: files[i].tag, data: await readBase64(files[i].file) });
+          // The committee's Submission Check reads the Proposal here (nothing is shown to the Scout; 2026-12-06).
+          const check = files[i].tag === 'ESSPP' ? await essppCheck(files[i].file) : '';
+          await api('uploadIntakeFile', { uploadToken, name: files[i].file.name, tag: files[i].tag, data: await readBase64(files[i].file), ...(check ? { check } : {}) });
         }
         say('Finishing…');
         const r = await api('finishIntake', { uploadToken, formToken: form.formToken });

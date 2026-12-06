@@ -59,6 +59,7 @@ var SettingsModel = (function () {
     svmbcReceivedMark: '*',       // what "Council received the paperwork" writes into SVMBC Received (the sheet uses *)
     councilAckDays: 7,
     congratsDays: 30,             // "Send congratulations…" on Eagle Earned rows whose EBoR date is at most this many days ago (lib/board.js)
+    submissionCheck: true,        // Submission Check of each new Proposal (🟢/🟡/🔴, Log, Outbox draft; lib/proposalCheck.js); FALSE = off
     unitPipeline: true,           // unit page: read-only list of the unit's Eagle candidates (stage, age); FALSE hides it
     councilAppFrom: '',           // Council Formsite application emails filed into Scout folders from this date (YYYY-MM-DD); blank = off
     councilVerifiedFrom: '',      // Council "Ready for EBOR" emails (Verified Application) filed from this date (YYYY-MM-DD); blank = off

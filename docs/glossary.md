@@ -179,8 +179,9 @@ From the Eagle Application through Verification, Booking and the EBoR. Almost st
 Where every intake submission lands first, confirmed or not, before it becomes a Candidate Record. Committee members follow up on unconfirmed submissions or delete spam there.
 _Avoid_: holding pen
 
-**AI Pre-Check**:
-An automated first look at a submitted Proposal for missing signatures and contact info, before the Intake Check. Flags gaps; a human stays in the loop. (Planned; not built.)
+**Submission Check**:
+The automatic first look at a submitted Proposal, before the Intake Check (2026-12-06; `lib/proposalCheck.js`): the committee's Submission Checklist applied by code to the 2026 workbook's form fields (Scout's details, the adults' contact details, something written in each section, the four signatures with dates, the beneficiary's "Yes"). Result: **🟢 Ready**, **🟡 Check** (a person must look: scan, flattened PDF, 2023a workbook, adult contact gaps, council or unit mismatch) or **🔴 Missing**. It never sends or moves anything: a member reads the flag, the Log and the Pending "Proposal incomplete" draft and decides. No AI is involved. Phase 2 (reading scans with Gemini) is not built.
+_Avoid_: AI Pre-Check (the earlier, planned name), auto-review, approval
 
 ### Tool terms (added 2026-10-21)
 

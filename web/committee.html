@@ -354,6 +354,13 @@
           body.append(el('tr', {},
             ...(hasActs ? [el('td', { className: 'act' }, ...actionControl(r, g, acts[g.key] || []))] : []),
             el('td', { className: 'who' }, name, ' ', ...(r.pending ? [el('span', { className: 'pend', textContent: 'New files' }), ' '] : []),
+              // Submission Check (2026-12-06): 🟢 Ready / 🟡 Check / 🔴 Missing for a Proposal waiting for the Intake Check;
+              // the whole list is in the Scout's Log (click: the detail window), any email to the Scout waits in the Outbox.
+              ...(r.check ? [(() => { const b = el('button', { type: 'button', className: 'tag check check-' + r.check.flag,
+                textContent: { green: '🟢 Ready', yellow: '🟡 Check', red: '🔴 Missing' }[r.check.flag],
+                title: 'Submission check: ' + r.check.text + '\n\nThe full list is in the Scout\'s Log. Any email to the Scout is waiting in the ' +
+                  'Outbox (nothing was sent). A member decides the next step.\n\nClick: open the Scout.' });
+                b.onclick = () => openDetail(r.recordId); return b; })(), ' '] : []),
               // A Council (Formsite) application that needs a look; cleared by ticking Checked on the Council Applications tab.
               // Proposal approved, committee signatures still out: link to add a signature (Record outcomes page).
               ...(r.signing ? [el('a', { className: 'tag signing', href: '/committee/review?r=' + encodeURIComponent(r.recordId),

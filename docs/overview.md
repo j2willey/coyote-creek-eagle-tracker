@@ -87,6 +87,9 @@ impractical.
   sessions, **Ask what times work…** before opening sessions, and an **open-times email** to every Scout ready to book.
 
 **For the committee: Proposals and boards**
+- **Submission Check:** every Proposal the website receives is checked against the Submission Checklist (contact page,
+  something written in every section, four dated signatures, the beneficiary's "Yes"): a 🟢 / 🟡 / 🔴 tag on the
+  dashboard, the list in the Log, and a "Proposal incomplete" draft waiting in the Outbox. A member decides.
 - **Review outcome page and Sign Workshop:** sign the Proposal in the browser (typed, drawn or pen-tablet signature,
   stamps); the other members present sign on the same device; or pass the copy to the next signer ("Signatures
   pending").
