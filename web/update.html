@@ -106,7 +106,7 @@
 
   <script type="module">
     import { api } from './js/api.js';
-    import { addFileRow as fileRow, chosenFiles, readBase64, uploadText } from './js/files.js';
+    import { addFileRow as fileRow, chosenFiles, readBase64, uploadText, essppCheck } from './js/files.js';
     import { mountCalendar } from './js/calendarView.js';
     const $ = (id) => document.getElementById(id);
     const recordId = new URLSearchParams(location.search).get('r');
@@ -346,7 +346,9 @@
         const { uploadToken } = await api('startUpdate', { session, recordId, fields, description });
         for (let i = 0; i < files.length; i++) {
           say(uploadText(i, files.length, files[i].file));
-          await api('uploadUpdateFile', { uploadToken, name: files[i].file.name, tag: files[i].tag, data: await readBase64(files[i].file) });
+          // The committee's Submission Check reads the Proposal here (nothing is shown to the Scout; 2026-12-06).
+          const check = files[i].tag === 'ESSPP' ? await essppCheck(files[i].file) : '';
+          await api('uploadUpdateFile', { uploadToken, name: files[i].file.name, tag: files[i].tag, data: await readBase64(files[i].file), ...(check ? { check } : {}) });
         }
         say('Finishing…');
         const r = await api('finishUpdate', { uploadToken });

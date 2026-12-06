@@ -289,6 +289,7 @@ function actionFinishUpdate_(req) {
   addRecordNote_(ctx.recordId, ScoutFiles.noteLine(Intake.shortDate(new Date()), 'Scout Update', res.names, ctx.changes));
   var dLine = ScoutFiles.descriptionLine(Intake.shortDate(new Date()), ctx.description);
   if (dLine) addRecordNote_(ctx.recordId, dLine);                  // the Scout's own words, on top of the log
+  runSubmissionCheck_(ctx.recordId, uploadsFor_(ctx.batchId), { fromScout: true });   // a new ESSPP only; never throws
   var afterDenial = noteNewAfterDenial_(rec, ctx.changes, res.names);
   CacheService.getScriptCache().remove('uu:' + req.uploadToken);
 

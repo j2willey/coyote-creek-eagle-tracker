@@ -125,9 +125,12 @@ function storeUpload_(batchId, scoutName, unit, recordId, req, opts) {
   var file = DriveApp.getFolderById(s.intakeFolderId)
     .createFile(Utilities.newBlob(bytes, Intake.mimeFor(name), stored));
   if (opts && opts.noLog) return file.getId();                       // EBoR paperwork demo: no Uploads Log row
+  var check = submissionCheckCell_(req);                              // the browser's read of an ESSPP (submissionCheck.js)
   withLock_(function () {
-    Tabs.append(UPLOADS_TAB, { 'Received': new Date(), 'Record ID': recordId || '', 'Queue ID': batchId, 'File type': req.tag,
-      'Stored name': stored, 'Drive file ID': file.getId(), 'Bytes': bytes.length, 'Original name': name });
+    var row = { 'Received': new Date(), 'Record ID': recordId || '', 'Queue ID': batchId, 'File type': req.tag,
+      'Stored name': stored, 'Drive file ID': file.getId(), 'Bytes': bytes.length, 'Original name': name };
+    if (check) row['Check'] = check;
+    Tabs.append(UPLOADS_TAB, row);
   });
   return file.getId();
 }
@@ -320,6 +323,7 @@ function promoteQueueRow_(q, closeIds) {
   if (String(q['Signatures'] || '').trim()) note += '; Scout confirmed Proposal signatures: ' + String(q['Signatures']).trim();
   if (closeIds && closeIds.length) note += ' POSSIBLE DUPLICATE of ' + closeIds.join(', ') + ' (same name, unit, birth date).';
   addRecordNote_(recordId, note);                       // Notes doc (M6) + latest line in the cell
+  runSubmissionCheck_(recordId, uploadsFor_(q['Queue ID']), { fromScout: true });   // flag, Log, Outbox draft; never throws
 
   withLock_(function () {
     Tabs.update(QUEUE_TAB, q._row, { 'Status': Intake.STATUS.PROMOTED, 'Record ID': recordId,
@@ -357,6 +361,7 @@ function attachQueueToRecord_(q, cand, recordId, opts) {
   var line = ScoutFiles.noteLine(Intake.shortDate(new Date()), 'Duplicate intake ' + q['Queue ID'], res.names, []) +
     (diffs.length ? '. Form differed: ' + diffs.join('; ') : '');
   addRecordNote_(recordId, line);
+  runSubmissionCheck_(recordId, uploadsFor_(q['Queue ID']), { fromScout: !opts.reviewed });
   var afterDenial = noteNewAfterDenial_(rec, diffs, res.names);   // after a Not Approved outcome: the committee picks the next step
   withLock_(function () {
     Tabs.update(QUEUE_TAB, q._row, { 'Status': Intake.STATUS.ATTACHED, 'Record ID': recordId,
