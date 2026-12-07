@@ -1,6 +1,7 @@
 // Shared bits of the committee pages (/committee, /committee/schedule, /committee/outbox, /committee/review):
 // the session, the top-bar nav, sign-out, and a "please sign in" message.
 import { api } from './api.js';
+import './colResize.js';               // every data table's columns can be dragged wider/narrower
 
 export const $ = (id) => document.getElementById(id);
 export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };

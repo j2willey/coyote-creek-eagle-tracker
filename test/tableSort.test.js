@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortTable, filterRows, filterColumns, cellKey, unitCode, tableView, checkCell } from '../web/js/tableSort.js';
+import { sortTable, filterRows, filterColumns, cellKey, unitCode, tableView, checkCell, headSig, shownRows, filterUnits } from '../web/js/tableSort.js';
 
 const col = (rows, i = 0) => rows.map(r => r[i]);
 
@@ -53,5 +53,24 @@ describe('tableView / checkCell (Unit Info display, 2026-12-06)', () => {
   it('TRUE is a check, FALSE and empty are blank', () => {
     expect([checkCell('TRUE'), checkCell('true'), checkCell('FALSE'), checkCell(''), checkCell(null), checkCell('maybe')])
       .toEqual(['✓', '✓', '', '', '', 'maybe']);
+  });
+});
+
+describe('Units page helpers (2026-12-06)', () => {
+  it('headSig ignores sort arrows and spacing', () => {
+    expect(headSig(['Unit ▲', ' Unit\n Type ', 'Lien Doan'])).toBe(headSig(['Unit', 'Unit Type', 'Lien Doan ▼']));
+    expect(headSig(['Unit'])).not.toBe(headSig(['Unit', 'Name']));
+  });
+  it('shownRows drops rows with nothing in the shown columns', () => {
+    const h = ['Unit', 'Unit Name', 'Under Review', 'Unit Notes'];
+    const v = tableView('info', h);
+    const rows = [['T999', 'Troop 0999', 'FALSE', ''], ['', 'Troop 0998', 'FALSE', ''], ['', '', 'TRUE', ''], ['', '', '', 'note']];
+    expect(shownRows(rows, v).map(r => r.join('/'))).toEqual(['T999/Troop 0999/FALSE/', '//TRUE/', '///note']);
+  });
+  it('filterUnits matches unit, code or "under review"', () => {
+    const us = [{ unit: 'T999', code: 'T999' }, { unit: 'C163', code: 'C163', underReview: true }, { unit: 'P110', code: 'P110' }];
+    expect(filterUnits(us, 't99').map(u => u.unit)).toEqual(['T999']);
+    expect(filterUnits(us, 'review').map(u => u.unit)).toEqual(['C163']);
+    expect(filterUnits(us, '')).toHaveLength(3);
   });
 });

@@ -97,3 +97,19 @@ export function checkCell(v) {
   const s = String(v == null ? '' : v).trim();
   return /^true$/i.test(s) ? '✓' : /^(false)?$/i.test(s) ? '' : s;
 }
+
+/** A table's headings as one key (colResize.js), ignoring sort arrows and spacing. */
+export function headSig(texts) {
+  return (texts || []).map(t => String(t == null ? '' : t).replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim()).join('|');
+}
+
+/** Rows that show something in the columns on screen (a row whose only values are hidden columns or unticked
+ *  checkboxes would be an empty band). */
+export function shownRows(rows, view) {
+  return (rows || []).filter(r => view.cols.some(i => (view.checks.has(i) ? checkCell(r[i]) : String(r[i] == null ? '' : r[i]).trim()) !== ''));
+}
+
+/** Units list filter (By unit tab): every word must be in the unit, its code, or "under review" when it is. */
+export function filterUnits(units, q) {
+  return (units || []).filter(u => filterRows([[u.unit, u.code, u.underReview ? 'under review' : '']], q).length);
+}

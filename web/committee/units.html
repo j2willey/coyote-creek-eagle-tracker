@@ -27,6 +27,8 @@
       <p class="hint">Each unit's meetings and contacts. The Unit Leader and Committee Chair come from Council's Key 3 (only the committee
         can change them); the other contacts come from the unit. Contacts get the unit's EBoR emails and can sign in to the unit page.
         Units missing a Unit Leader or Committee Chair email are marked.</p>
+      <p class="tblbar"><input type="search" id="unitFilter" placeholder="Filter: e.g. T999, C163 or under review" aria-label="Filter units">
+        <span class="muted" id="unitCount"></span></p>
       <div class="unitgrid">
         <div class="unitlist" id="list"></div>
         <section class="statcard" id="panel"><p class="muted">Pick a unit.</p></section>
@@ -54,7 +56,7 @@
     import { $, el, session, renderNav, meText, needSignIn, isSignedOut, actionButton } from '/js/committee.js';
     import { mountUnitContacts } from '/js/unitContacts.js';
     import { xlsxRows } from '/js/xlsx.js';
-    import { sortTable, filterRows, unitCode, tableView, checkCell } from '/js/tableSort.js';
+    import { sortTable, filterRows, unitCode, tableView, checkCell, shownRows, filterUnits } from '/js/tableSort.js';
     // Import Key 3… (Admin role, 2026-11-16): shown once the server says this member may import.
     const k3Btn = actionButton({ label: 'Import Key 3…', icon: 'plus', title: 'Replace the Key 3 tab from Council\'s export (.xlsx or CSV)',
       onClick: () => { $('k3File').value = ''; $('k3Out').replaceChildren(); $('k3Apply').hidden = true; $('k3Msg').textContent = ''; $('k3Dlg').showModal(); } });
@@ -62,7 +64,9 @@
     const meLine = renderNav($('cnav'), 'units', [k3Btn]);
     let units = [], sel = new URLSearchParams(location.search).get('u') || '';
     function renderList() {
-      $('list').replaceChildren(...units.map(u => {
+      const shown = filterUnits(units, $('unitFilter').value);
+      $('unitCount').textContent = shown.length === units.length ? units.length + ' units' : shown.length + ' of ' + units.length + ' units';
+      $('list').replaceChildren(...shown.map(u => {
         const b = el('button', { type: 'button', className: 'obitem' + (u.code === sel ? ' sel' : '') },
           el('b', { textContent: u.unit }), u.underReview ? el('span', { className: 'tag ur', textContent: ' under review' }) : '',
           el('div', { className: 'muted', textContent: u.key3 + ' Key 3 · ' + u.contacts + ' contact' + (u.contacts === 1 ? '' : 's') }),
@@ -71,6 +75,7 @@
         return b;
       }));
     }
+    $('unitFilter').addEventListener('input', renderList);
     // ---------- sub-tabs: By unit | Unit Info | Key 3 | Unit Contacts (2026-11-28) ----------
     const UTAB_KEY = 'ccacUnitsTab';
     let utab = 'unit', tables = null, tablesLoading = null;
@@ -79,7 +84,7 @@
     function renderUTabs() {
       const tabs = [{ key: 'unit', label: 'By unit', n: units.length }]
         .concat((tables || [{ key: 'info', label: 'Unit Info' }, { key: 'key3', label: 'Key 3' }, { key: 'contacts', label: 'Unit Contacts' }])
-          .map(t => ({ key: t.key, label: t.label, n: t.rows ? t.rows.length : null })));
+          .map(t => ({ key: t.key, label: t.label, n: t.rows ? shownRows(t.rows, tableView(t.key, t.headers)).length : null })));
       $('utabs').replaceChildren(...tabs.map(t => {
         const b = el('button', { type: 'button', role: 'tab', className: 'obtab' + (t.key === utab ? ' on' : ''),
           textContent: t.label + (t.n == null ? '' : ' (' + t.n + ')') });
@@ -111,11 +116,13 @@
         : 'As on the "' + t.label + '" tab of the sheet. Click a heading to sort (dates, times and days in order; empty cells last), again to reverse. ' +
           'Change things in the sheet or under By unit' + (t.unitCol >= 0 ? ' (click a unit to open it there)' : '') + '.';
       const st = tsorts[t.key];
-      let rows = filterRows(t.rows, $('tblFilter').value);
-      if (st) rows = sortTable(rows, st.col, st.dir, st.col === t.unitCol);
-      $('tblCount').textContent = rows.length === t.rows.length ? t.rows.length + ' rows' : rows.length + ' of ' + t.rows.length + ' rows';
       // Unit Info (2026-12-06): Unit Code / Unit Name left out (still in the sheet), headers wrap, checkboxes as ✓ / blank.
+      // Rows with nothing in the columns shown (e.g. only unticked checkboxes) are left out: they were an empty band.
       const view = tableView(t.key, t.headers);
+      const all = shownRows(t.rows, view);
+      let rows = filterRows(all, $('tblFilter').value);
+      if (st) rows = sortTable(rows, st.col, st.dir, st.col === t.unitCol);
+      $('tblCount').textContent = rows.length === all.length ? all.length + ' rows' : rows.length + ' of ' + all.length + ' rows';
       $('tbl').classList.toggle('wraphead', view.wrap);
       const th = (h, i) => {
         const on = st && st.col === i;
