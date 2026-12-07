@@ -513,3 +513,12 @@ table.board.wraphead th { white-space: normal; vertical-align: bottom; }
 table.board th.chk { width: 4.2rem; min-width: 4.2rem; text-align: center; }
 table.board th.chk button.sortbtn { text-align: center; }
 table.board td.chk { text-align: center; color: var(--fg); }
+/* Resizable columns (colResize.js, 2026-12-06): a thin grip on each heading's right edge; once a column has been
+   dragged the table switches to fixed widths, so long cells are cut with "…" instead of pushing the column wider. */
+table.board > thead th { position: relative; }
+table.board > thead th::after { content: ''; position: absolute; top: 20%; bottom: 20%; right: 0; width: 1px; background: var(--line); opacity: 0; }
+table.board > thead:hover th::after { opacity: 1; }
+table.board.resized { table-layout: fixed; }
+table.board.resized th { white-space: normal; overflow: hidden; }
+table.board.resized td { overflow: hidden; text-overflow: ellipsis; }
+body.colresizing, body.colresizing * { cursor: col-resize !important; user-select: none; }
