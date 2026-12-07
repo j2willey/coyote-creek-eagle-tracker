@@ -174,4 +174,51 @@ describe('Template IDs and the catalog', () => {
     expect(t.cc).toBe('group');
     expect(t.errors).toEqual([]);
   });
+  describe('Attach: lines (a file from the shared drive on every email of a tab)', () => {
+    const FILE = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view?usp=sharing';
+    const DOC = 'https://docs.google.com/document/d/1ZyXwVuTsRqPoNmLkJiHgFeDcBa98765/edit';
+    it('reads Drive file links from the text, and keeps the tab usable', () => {
+      const t = tab(['Subject: x', 'Attach: ' + FILE + ', ' + DOC, 'Cc: none', '----', 'Hi']);
+      expect(t.attach.map(a => a.id)).toEqual(['1AbCdEfGhIjKlMnOpQrStUvWxYz012345', '1ZyXwVuTsRqPoNmLkJiHgFeDcBa98765']);
+      expect(t.cc).toBe('none');
+      expect(t.errors).toEqual([]);
+      expect(t.attachErrors).toEqual([]);
+      expect(T.render(t, {}).errors).toEqual([]);
+    });
+    it('reads a link pasted onto words or a Drive chip, once per file, and several Attach lines', () => {
+      const t = T.parseTab([
+        { runs: [{ text: 'Subject: x' }] },
+        { runs: [{ text: 'Attach: ' }, { text: 'EBoR guide', link: FILE }, { text: ' and ' }, { text: FILE, link: FILE }] },
+        { runs: [{ text: 'Attach: ' }, { text: 'Board checklist', link: DOC }] },
+        { runs: [{ text: '----' }] }, { runs: [{ text: 'Hi' }] }]);
+      expect(t.attach).toHaveLength(2);
+      expect(t.attachErrors).toEqual([]);
+    });
+    it('a soft line break keeps the link on its own line', () => {
+      const t = T.parseTab([{ runs: [{ text: 'Subject: x\rAttach: ' }, { text: 'guide', link: FILE }, { text: '\rCc: group' }] },
+        { runs: [{ text: '----' }] }]);
+      expect(t.attach).toHaveLength(1);
+      expect(t.cc).toBe('group');
+      expect(t.subject).toBe('x');
+    });
+    it('a folder or a non-Drive link is reported but does not stop the email', () => {
+      const t = tab(['Subject: x', 'Attach: https://drive.google.com/drive/folders/0AbCdEfGhIjKlMnOpQr', 'Attach: https://example.org/guide.pdf', 'Attach: the guide', '----', 'Hi']);
+      expect(t.attach).toEqual([]);
+      expect(t.attachErrors.join(' ')).toMatch(/folder/);
+      expect(t.attachErrors.join(' ')).toMatch(/example\.org/);
+      expect(t.attachErrors.join(' ')).toMatch(/the guide/);
+      expect(t.errors).toEqual([]);
+    });
+    it('driveFileId understands the usual link shapes', () => {
+      expect(T.driveFileId('https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrSt').id).toBe('1AbCdEfGhIjKlMnOpQrSt');
+      expect(T.driveFileId('https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrSt').id).toBe('1AbCdEfGhIjKlMnOpQrSt');
+      expect(T.driveFileId('https://docs.google.com/spreadsheets/u/1/d/1AbCdEfGhIjKlMnOpQrSt/edit#gid=0').id).toBe('1AbCdEfGhIjKlMnOpQrSt');
+      expect(T.driveFileId('https://drive.google.com/drive/folders/0AbCdEfGhIjKlMnOpQr')).toEqual({ folder: true });
+      expect(T.driveFileId('https://example.org/x')).toBeNull();
+    });
+    it('the How-to tab explains it and greys the Attach line in a new tab', () => {
+      expect(C.howTo().join('\n')).toMatch(/Attach:/);
+      expect(C.fillPlan(['Subject: x', 'Attach: y', '----', 'Hi']).grey).toHaveLength(3);
+    });
+  });
 });

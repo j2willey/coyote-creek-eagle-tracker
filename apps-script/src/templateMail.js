@@ -7,6 +7,7 @@
  * (unknown placeholder, no "----") or any read error falls back to the built-in wording, and the
  * admin is told (at most every 6 hours per tab).
  * Mode: Off on a tab = that email is not sent. Mode: Review = Outbox (step 2); until then it sends.
+ * Attach: <Drive link> on a tab = every email from it carries that file (Outbox drafts list it; direct sends attach it).
  */
 
 /** Tab title -> paragraphs (JSON-safe), cached ~5 minutes. null when no Doc is set. */
@@ -54,7 +55,9 @@ function docParas_(body) {
     var text = p.editAsText();
     var s = text.getText();
     var runs = [];
-    if (s.length) {
+    var chips = richLinkRuns_(p);
+    if (chips) runs = chips;
+    else if (s.length) {
       var idx = text.getTextAttributeIndices();
       for (var k = 0; k < idx.length; k++) {
         var a = idx[k], b = k + 1 < idx.length ? idx[k + 1] : s.length;
@@ -72,6 +75,35 @@ function docParas_(body) {
     out.push(para);
   }
   return out;
+}
+
+/**
+ * A paragraph holding a smart chip (a pasted Drive link becomes one: "Attach: [EBoR guide]"): the chip isn't text, so
+ * walk the children and turn each chip into a linked run with its title. -> runs, or null when there is no chip.
+ */
+function richLinkRuns_(p) {
+  var RL = DocumentApp.ElementType.RICH_LINK;
+  if (!RL) return null;
+  var n = p.getNumChildren(), has = false, i;
+  for (i = 0; i < n; i++) if (p.getChild(i).getType() === RL) { has = true; break; }
+  if (!has) return null;
+  var runs = [];
+  for (i = 0; i < n; i++) {
+    var c = p.getChild(i);
+    if (c.getType() === RL) {
+      var rl = c.asRichLink();
+      runs.push({ text: String(rl.getTitle() || rl.getUrl() || ''), bold: false, italic: false, underline: false, color: '', bg: '', link: String(rl.getUrl() || '') });
+    } else if (c.getType() === DocumentApp.ElementType.TEXT) {
+      var t = c.asText(), s = t.getText(), idx = t.getTextAttributeIndices();
+      for (var k = 0; k < idx.length; k++) {
+        var a = idx[k], b = k + 1 < idx.length ? idx[k + 1] : s.length;
+        if (b <= a) continue;
+        runs.push({ text: s.slice(a, b), bold: !!t.isBold(a), italic: !!t.isItalic(a), underline: !!t.isUnderline(a),
+          color: t.getForegroundColor(a) || '', bg: t.getBackgroundColor(a) || '', link: t.getLinkUrl(a) || '' });
+      }
+    }
+  }
+  return runs;
 }
 
 /**
@@ -104,6 +136,14 @@ function mailFromTemplate_(key, vars, msg) {
     return msg.outbox ? queueBuiltIn_(key, msg) : sendMail_(msg);
   }
   var out = { to: msg.to, cc: msg.cc, bcc: msg.bcc, kind: msg.kind, subject: r.subject || msg.subject, body: r.text, htmlBody: r.html };
+  // Attach: lines on the tab (e.g. the district's EBoR guide from the shared drive): every email from this tab carries them.
+  var ta = templateAttachments_(tab);
+  if (ta.problems.length) templateProblem_(key, ta.problems.join(' ') + ' The email went without that file.');
+  if (ta.files.length) {
+    var both = (msg.attachments || []).slice();
+    ta.files.forEach(function (f) { both = Outbox.withAttachment(both, f); });
+    msg = Object.assign({}, msg, { attachments: both });
+  }
   var group = getSettings_().committeeGroupEmail || '';
   // Cc line of the tab: none = only the addresses that always go (msg.keepCc: the parent/guardian); group = add the group.
   if (tab.cc === 'none') out.cc = MailPlan.merge(msg.keepCc);
@@ -115,7 +155,31 @@ function mailFromTemplate_(key, vars, msg) {
     var id = queueOutbox_(key, out, msg);
     return { send: false, queued: true, id: id, reason: 'waiting in the Outbox' };
   }
+  if (ta.files.length && msg.kind !== 'signin') {
+    try { out.attachments = outboxBlobs_({ 'Attachments': JSON.stringify(ta.files) }); }
+    catch (e) { templateProblem_(key, 'Attach: ' + (e.userMessage || e.message) + ' The email went without the file(s).'); }
+  }
   return sendMail_(out);
+}
+
+/**
+ * The Drive files a tab's Attach: lines name -> { files: [{id, name}], problems: [sentences for the admin] }.
+ * Google Docs / Sheets / Slides go as PDF (DriveApp converts them), so their name gets ".pdf". A file the account that
+ * sends email can't open (e.g. the shared drive isn't shared with it) is left out and reported.
+ */
+function templateAttachments_(tab) {
+  var files = [], problems = (tab.attachErrors || []).slice();
+  (tab.attach || []).forEach(function (a) {
+    try {
+      var f = DriveApp.getFileById(a.id);
+      var name = String(f.getName() || 'attachment');
+      if (/^application\/vnd\.google-apps\./.test(String(f.getMimeType())) && !/\.pdf$/i.test(name)) name += '.pdf';
+      files.push({ id: a.id, name: name });
+    } catch (e) {
+      problems.push('Attach: cannot open ' + a.url + ' as the account that sends email (share the file, or its shared drive, with that account).');
+    }
+  });
+  return { files: files, problems: problems };
 }
 
 /** msg.outbox with no usable template tab: queue the built-in wording (plain text shown as HTML). */
@@ -154,8 +218,11 @@ function templatesStatus_() {
     if (!TemplateCatalog.idOf(title)) probs.push('"' + title + '" has no ID yet (Admin → Templates: number the tabs)');
     var vars = {};
     x.vars.forEach(function (v) { vars[v] = 'x'; });
-    var r = Templates.render(Templates.parseTab(tabs[title]), vars);
+    var pt = Templates.parseTab(tabs[title]);
+    var r = Templates.render(pt, vars);
     if (r.errors.length) probs.push('"' + x.key + '": ' + r.errors.join(' '));
+    var ta = templateAttachments_(pt);
+    if (ta.problems.length) probs.push('"' + x.key + '": ' + ta.problems.join(' '));
   });
   return 'Email templates: Doc with ' + Object.keys(tabs).length + ' tabs' + (probs.length ? '. PROBLEMS: ' + probs.join('; ') : ', all OK.');
 }

@@ -1001,6 +1001,12 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   (`lib/templateCatalog.js`), header `Subject:` / `Mode: Automatic | Review | Off` / `Cc: group | none`, `----`, then
   the body with `{placeholders}`. Sent as HTML (bold, colour, links, lists) plus plain text. A missing or broken tab
   falls back to the built-in wording and alerts the admin. Changes show within ~5 minutes (Self-check reloads).
+- **Attach:** an optional `Attach: <Drive file link>` header line (several links or lines allowed; a link pasted onto
+  words or a Drive chip works too) makes every email from that tab carry the file: an Outbox draft lists it next to
+  any other attachment (📎, can be taken off), a direct send attaches it. Google Docs/Sheets/Slides go as PDF. The
+  account that sends email needs view access to the file (e.g. the open shared drive). A folder, a non-Drive link or
+  a file it can't open is reported to the admin and by Self-check / the Admin preview; the email goes without it.
+  To send a link instead of the file, leave `Attach:` out and put the link in the email text.
 - **IDs:** every template has a permanent ID `<phase>.<source state>.<letter>` (phases 0 Sign-in, 1 Intake,
   2 Proposal review, 3 Project underway, 4 EBoR, 5 Eagle, 6 Committee/misc; `lib/templateCatalog.js` META). Tab
   titles start with it (`2.3.a Proposal approved`); the tool finds a tab **by its ID**, so the rest of the title can

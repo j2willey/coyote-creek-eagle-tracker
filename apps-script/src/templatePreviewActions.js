@@ -3,7 +3,8 @@
  * the built-in wording, with sample values (lib/templateSamples.js); optionally send it ONLY to the member asking,
  * inside TEST banners, no Cc.
  *   templateList    {session}             -> {templates:[{id, key, phase, source, mode, cc, recipients}]}
- *   templatePreview {session, key, send}  -> {subject, html, text, source, mode, cc, recipients, problems, message?}
+ *   templatePreview {session, key, send}  -> {subject, html, text, source, mode, cc, recipients, problems, attachments?, message?}
+ * The test copy carries no attachments (it shows their names in the meta line).
  */
 function previewTabs_() {
   var id = String(getSettings_().templatesDocId || '').trim();
@@ -22,6 +23,11 @@ function previewOne_(x, tabs) {
     out.mode = tab.mode; out.cc = tab.cc || 'group';
     out.subject = r.subject || x.subject; out.text = r.text; out.html = r.html;
     out.problems = r.errors || [];
+    if ((tab.attach || []).length || (tab.attachErrors || []).length) {
+      var ta = templateAttachments_(tab);
+      out.attachments = ta.files.map(function (f) { return f.name; });
+      out.problems = out.problems.concat(ta.problems);
+    }
   } else {
     var p = reviewBuiltIn_(x, vars);
     out.source = 'built-in wording (no Doc tab)';
