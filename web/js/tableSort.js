@@ -73,3 +73,27 @@ export function filterColumns(rows, qs) {
   if (!want.some(w => w.length)) return rows;
   return rows.filter(r => want.every((ws, i) => { const c = String(r[i] == null ? '' : r[i]).toLowerCase(); return ws.every(w => c.includes(w)); }));
 }
+
+/** Display-only tweaks per sheet table (Unit Info, 2026-12-06): columns to leave out of the web table (they stay in the
+ *  sheet) and checkbox columns shown as a check for TRUE and blank for FALSE. Headers are matched ignoring case.
+ *  -> {cols: header indexes to show, in order; checks: Set of checkbox column indexes; wrap: headers may wrap}. */
+const VIEWS = {
+  info: { hide: ['unit code', 'unit name'], checks: ['under review', 'lien doan'], wrap: true }
+};
+export function tableView(key, headers) {
+  const v = VIEWS[key] || {};
+  const lc = (headers || []).map(h => String(h || '').trim().toLowerCase());
+  const cols = [], checks = new Set();
+  lc.forEach((h, i) => {
+    if ((v.hide || []).includes(h)) return;
+    cols.push(i);
+    if ((v.checks || []).includes(h)) checks.add(i);
+  });
+  return { cols, checks, wrap: !!v.wrap };
+}
+
+/** A checkbox cell as shown: '✓' for TRUE, '' for FALSE or empty; anything else as it is. */
+export function checkCell(v) {
+  const s = String(v == null ? '' : v).trim();
+  return /^true$/i.test(s) ? '✓' : /^(false)?$/i.test(s) ? '' : s;
+}

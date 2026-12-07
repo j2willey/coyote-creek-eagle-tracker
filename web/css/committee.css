@@ -507,3 +507,9 @@ table.board.dense td button.linkbtn { color: var(--link); }
 .ws-co-place.active { background: #8a5a00; color: #fff; }
 .ws-place-box.ws-co-mark { border-color: #8a5a00; background: rgba(138, 90, 0, .10); }
 #wsAddSigner { margin-top: .3rem; }
+/* Units page sheet tables (Unit Info, 2026-12-06): headers may wrap so columns stay narrow; checkbox columns are a plain
+   check (no green: it only means TRUE) in a narrow centered column. */
+table.board.wraphead th { white-space: normal; vertical-align: bottom; }
+table.board th.chk { width: 4.2rem; min-width: 4.2rem; text-align: center; }
+table.board th.chk button.sortbtn { text-align: center; }
+table.board td.chk { text-align: center; color: var(--fg); }
