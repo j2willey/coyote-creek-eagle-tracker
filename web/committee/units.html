@@ -54,7 +54,7 @@
     import { $, el, session, renderNav, meText, needSignIn, isSignedOut, actionButton } from '/js/committee.js';
     import { mountUnitContacts } from '/js/unitContacts.js';
     import { xlsxRows } from '/js/xlsx.js';
-    import { sortTable, filterRows, unitCode } from '/js/tableSort.js';
+    import { sortTable, filterRows, unitCode, tableView, checkCell } from '/js/tableSort.js';
     // Import Key 3… (Admin role, 2026-11-16): shown once the server says this member may import.
     const k3Btn = actionButton({ label: 'Import Key 3…', icon: 'plus', title: 'Replace the Key 3 tab from Council\'s export (.xlsx or CSV)',
       onClick: () => { $('k3File').value = ''; $('k3Out').replaceChildren(); $('k3Apply').hidden = true; $('k3Msg').textContent = ''; $('k3Dlg').showModal(); } });
@@ -114,19 +114,24 @@
       let rows = filterRows(t.rows, $('tblFilter').value);
       if (st) rows = sortTable(rows, st.col, st.dir, st.col === t.unitCol);
       $('tblCount').textContent = rows.length === t.rows.length ? t.rows.length + ' rows' : rows.length + ' of ' + t.rows.length + ' rows';
+      // Unit Info (2026-12-06): Unit Code / Unit Name left out (still in the sheet), headers wrap, checkboxes as ✓ / blank.
+      const view = tableView(t.key, t.headers);
+      $('tbl').classList.toggle('wraphead', view.wrap);
       const th = (h, i) => {
         const on = st && st.col === i;
         const b = el('button', { type: 'button', className: 'sortbtn' + (on ? ' on' : ''), title: 'Sort by ' + h + (on ? ' (click again to reverse)' : '') },
           h, el('span', { className: 'arrow', textContent: on ? (st.dir === 1 ? ' ▲' : ' ▼') : '' }));
         b.onclick = () => { tsorts[t.key] = on ? { col: i, dir: -st.dir } : { col: i, dir: 1 }; renderTable(); };
-        return el('th', { ariaSort: on ? (st.dir === 1 ? 'ascending' : 'descending') : 'none' }, b);
+        return el('th', { ariaSort: on ? (st.dir === 1 ? 'ascending' : 'descending') : 'none', className: view.checks.has(i) ? 'chk' : '' }, b);
       };
-      const reset = st ? [el('tr', {}, el('td', { colSpan: t.headers.length, className: 'muted' }, (() => {
+      const reset = st ? [el('tr', {}, el('td', { colSpan: view.cols.length, className: 'muted' }, (() => {
         const b = el('button', { type: 'button', className: 'linkbtn', textContent: 'Back to sheet order' });
         b.onclick = () => { delete tsorts[t.key]; renderTable(); };
         return b; })()))] : [];
-      $('tbl').replaceChildren(el('thead', {}, el('tr', {}, ...t.headers.map(th))),
-        el('tbody', {}, ...reset, ...rows.map(r => el('tr', {}, ...r.map((v, i) => {
+      $('tbl').replaceChildren(el('thead', {}, el('tr', {}, ...view.cols.map(i => th(t.headers[i], i)))),
+        el('tbody', {}, ...reset, ...rows.map(r => el('tr', {}, ...view.cols.map(i => {
+          const v = r[i] == null ? '' : r[i];
+          if (view.checks.has(i)) { const c = checkCell(v); return el('td', { className: 'chk', textContent: c, title: c === '✓' ? 'Yes' : '' }); }
           if (i === t.unitCol && v) {
             const b = el('button', { type: 'button', className: 'linkbtn', textContent: v, title: 'Open ' + v + ' under By unit' });
             b.onclick = () => { const c = units.find(u => u.code === unitCode(v));

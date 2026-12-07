@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortTable, filterRows, filterColumns, cellKey, unitCode } from '../web/js/tableSort.js';
+import { sortTable, filterRows, filterColumns, cellKey, unitCode, tableView, checkCell } from '../web/js/tableSort.js';
 
 const col = (rows, i = 0) => rows.map(r => r[i]);
 
@@ -36,5 +36,22 @@ describe('filterColumns (Projects tab, 2026-11-28)', () => {
     expect(filterColumns(rows, ['t999', '', 'picnic'])).toEqual([rows[0]]);
     expect(filterColumns(rows, ['', '', 'shel'])).toEqual([rows[1], rows[2]]);
     expect(filterColumns(rows, ['', '', ''])).toBe(rows);
+  });
+});
+
+describe('tableView / checkCell (Unit Info display, 2026-12-06)', () => {
+  it('Unit Info: hides Unit Code and Unit Name, marks Under Review and Lien Doan as checks', () => {
+    const h = ['Unit', 'Unit Name', 'Unit Code', 'Unit Type', 'Unit Number', 'Under Review', 'Lien Doan', 'Unit Notes'];
+    const v = tableView('info', h);
+    expect(v.cols.map(i => h[i])).toEqual(['Unit', 'Unit Type', 'Unit Number', 'Under Review', 'Lien Doan', 'Unit Notes']);
+    expect([...v.checks].map(i => h[i])).toEqual(['Under Review', 'Lien Doan']);
+    expect(v.wrap).toBe(true);
+  });
+  it('other tables show every column', () => {
+    expect(tableView('key3', ['Unit', 'Unit Name'])).toEqual({ cols: [0, 1], checks: new Set(), wrap: false });
+  });
+  it('TRUE is a check, FALSE and empty are blank', () => {
+    expect([checkCell('TRUE'), checkCell('true'), checkCell('FALSE'), checkCell(''), checkCell(null), checkCell('maybe')])
+      .toEqual(['✓', '✓', '', '', '', 'maybe']);
   });
 });
