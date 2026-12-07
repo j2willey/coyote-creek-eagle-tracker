@@ -9,6 +9,7 @@
  *   Subject: Next step: book your Pre-Review Call ({scout})
  *   Mode: Automatic          Automatic | Review | Off   (Review = Outbox, step 2; until then it sends like Automatic)
  *   Cc: group                group | none
+ *   Attach: <Drive link>     optional; one or more Drive file links: every email from this tab carries those files
  *   ----
  *   Body with formatting and {placeholders}.
  *
@@ -25,21 +26,71 @@ var Templates = (function () {
 
   function paraText(p) { return (p.runs || []).map(function (r) { return str(r.text); }).join(''); }
 
-  /** Header lines (Subject/Mode/Cc) above a "----" line. -> { subject, mode, cc, body: [paragraphs], errors } */
+  /**
+   * Drive file ID from a link (file, Docs/Sheets/Slides, open?id=, uc?id=); a bare ID is accepted too.
+   * -> { id } | { folder: true } (a folder link: can't be attached) | null
+   */
+  function driveFileId(url) {
+    var u = str(url).trim();
+    if (/\/folders\//.test(u)) return { folder: true };
+    var m = /\/(?:file|document|spreadsheets|presentation|drawings|forms)\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,})/.exec(u) ||
+      /[?&]id=([A-Za-z0-9_-]{10,})/.exec(u) || /^([A-Za-z0-9_-]{25,})$/.exec(u);
+    return m ? { id: m[1] } : null;
+  }
+
+  /**
+   * An "Attach:" line -> { files: [{id, url}], errors }. Links come from the line's text and from linked text
+   * (a link pasted onto words, or a Drive chip). links: URLs of the linked runs on that line.
+   */
+  function attachList(value, links) {
+    var files = [], errors = [], seen = {};
+    var urls = (str(value).match(/https?:\/\/\S+/g) || []).concat(links || []);
+    urls.forEach(function (u) {
+      var f = driveFileId(u);
+      if (!f) { errors.push('Attach: "' + u + '" is not a Google Drive file link.'); return; }
+      if (f.folder) { errors.push('Attach: ' + u + ' is a folder; link one file (open the file, then Share → Copy link).'); return; }
+      if (!seen[f.id]) { seen[f.id] = 1; files.push({ id: f.id, url: u }); }
+    });
+    if (!urls.length && str(value).trim()) {
+      var bare = driveFileId(value);
+      if (bare && bare.id) files.push({ id: bare.id, url: str(value).trim() });
+      else errors.push('Attach: paste a Google Drive file link (found "' + str(value).trim() + '").');
+    }
+    return { files: files, errors: errors };
+  }
+
+  /** Header lines (Subject/Mode/Cc/Attach) above a "----" line. -> { subject, mode, cc, attach: [{id, url}], attachErrors, body: [paragraphs], errors }
+   * attachErrors (a bad Attach: link) don't stop the tab: the email goes without that file and the admin is told. */
   function parseTab(paras) {
-    var out = { subject: '', mode: 'automatic', cc: '', body: [], errors: [] };
+    var out = { subject: '', mode: 'automatic', cc: '', attach: [], attachErrors: [], body: [], errors: [] };
     var list = paras || [];
     var sep = -1;
     for (var i = 0; i < list.length; i++) { if (/^\s*-{3,}\s*$/.test(paraText(list[i]))) { sep = i; break; } }
     if (sep < 0) { out.errors.push('No "----" line between the Subject/Mode/Cc lines and the email text.'); out.body = list; return out; }
-    // Header lines; a soft line break (Shift+Enter) inside one paragraph counts as a new line.
+    // Header lines; a soft line break (Shift+Enter) inside one paragraph counts as a new line. Each line keeps the
+    // links of the runs on it (for Attach:).
     var lines = [];
-    list.slice(0, sep).forEach(function (p) { lines = lines.concat(String(paraText(p)).split(/[\r\n\v\u2028]+/)); });
-    lines.forEach(function (line) {
-      var m = /^\s*(subject|mode|cc)\s*:\s*(.*)$/i.exec(line);
+    list.slice(0, sep).forEach(function (p) {
+      var cur = { text: '', links: [] };
+      (p.runs || []).forEach(function (r) {
+        var parts = str(r.text).split(/[\r\n\v\u2028]+/);
+        parts.forEach(function (part, i) {
+          if (i > 0) { lines.push(cur); cur = { text: '', links: [] }; }
+          cur.text += part;
+          if (r.link && part.trim() && cur.links.indexOf(r.link) < 0) cur.links.push(r.link);
+        });
+      });
+      lines.push(cur);
+    });
+    lines.forEach(function (ln) {
+      var m = /^\s*(subject|mode|cc|attach)\s*:\s*(.*)$/i.exec(ln.text);
       if (!m) return;
       var k = m[1].toLowerCase(), v = m[2].trim();
-      if (k === 'subject') out.subject = v;
+      if (k === 'attach') {
+        var a = attachList(v, ln.links);
+        a.files.forEach(function (f) { if (!out.attach.some(function (x) { return x.id === f.id; })) out.attach.push(f); });
+        out.attachErrors = out.attachErrors.concat(a.errors);
+      } else if (k === 'subject') out.subject = v;
       else if (k === 'mode') {
         var mv = v.toLowerCase().split(/\s/)[0];
         if (['automatic', 'review', 'off'].indexOf(mv) < 0) out.errors.push('Mode must be Automatic, Review or Off (found "' + v + '").');
@@ -187,7 +238,7 @@ var Templates = (function () {
     });
   }
 
-  return { parseTab: parseTab, render: render, unknownNames: unknownNames, paraText: paraText, linesToParas: linesToParas };
+  return { parseTab: parseTab, driveFileId: driveFileId, render: render, unknownNames: unknownNames, paraText: paraText, linesToParas: linesToParas };
 })();
 
 if (typeof module !== 'undefined') module.exports = Templates;

@@ -449,6 +449,7 @@ var TemplateCatalog = (function () {
       '- Subject: the subject line (placeholders allowed)',
       '- Mode: Automatic (send at once), Review (committee checks it first, in the Outbox; until the Outbox exists this sends like Automatic), or Off (never send)',
       '- Cc: group (copy the committee group) or none',
+      '- Attach: (optional) a link to a Google Drive file, e.g. a guide on the shared drive: every email from this tab carries that file (Google Docs go as PDF). Several links, or several Attach lines, attach several files. To send a link instead, leave Attach out and put the link in the email text.',
       'Then a line with four dashes ---- and the email text below it.',
       '',
       'Formatting that works: bold, italic, underline, text colour, highlight, links, bulleted and numbered lists, Heading 1-3. Tables and pictures are ignored.',
@@ -472,7 +473,7 @@ var TemplateCatalog = (function () {
       var t = m ? m[1] : line;
       var start = at, end = at + t.length + 1;               // + the newline
       if (m) bullets.push([start, end]);
-      if (!m && /^(Subject|Mode|Cc):|^-{3,}$/.test(t)) grey.push([start, end - 1]);
+      if (!m && /^(Subject|Mode|Cc|Attach):|^-{3,}$/.test(t)) grey.push([start, end - 1]);
       if (i === 0 && firstIsHeading) heading = [start, end];
       text += t + '\n';
       at = end;
