@@ -124,6 +124,7 @@ var Records = (function () {
         // Name the column in any error (2026-11-17: a data-validation rejection only quoted the rule's help text).
         try { cell.setValue(fields[name]); }
         catch (e) { throw new Error('column ' + name + ' (cell ' + cell.getA1Notation() + '): ' + (e && e.message || e)); }
+        readable_(cell, fields[name]);
       });
     });
     // A new EBoR date may mean a new year folder (folderPlace.js).
@@ -170,6 +171,45 @@ var Records = (function () {
     return new Error('Section not found on tracking tab: ' + key);
   }
 
+  /**
+   * A value written into a cell formatted with white text and no fill is stored but can't be seen (2026-12-08: verified /
+   * emailed / signed-paperwork dates looked blank on two Eagle rows; lib/cellColor.js). Reset the text color so the
+   * value shows. Never throws.
+   */
+  function readable_(cell, value) {
+    try {
+      if (value == null || String(value).trim() === '') return;
+      if (CellColor.hidden(cell.getFontColor(), cell.getBackground())) cell.setFontColor(null);
+    } catch (e) { console.warn('readable_: ' + e); }
+  }
+
+  /** Record cells whose value can't be seen (white text, no fill): [{row (1-based), column (machine name), recordId, scout, value}]. */
+  function hiddenValues() {
+    var md = model_();
+    if (!md.data.length) return [];
+    var rng = md.sheet.getRange(1, 1, md.data.length, md.lastCol);
+    var fonts = rng.getFontColors(), bgs = rng.getBackgrounds();
+    var rows = [];
+    md.keys.forEach(function (k, r) { if (SheetModel.isRecordId(k)) rows.push(r); });
+    var nameOf = {};
+    Object.keys(md.headers).forEach(function (n) { nameOf[md.headers[n]] = n; });
+    var cols = Object.keys(nameOf).map(Number).filter(function (c) { return nameOf[c].charAt(0) !== '_'; });
+    return CellColor.scan(md.data, fonts, bgs, rows, cols).map(function (x) {
+      return { row: x.r + 1, col: x.c + 1, column: nameOf[x.c], recordId: String(md.keys[x.r]),
+        scout: md.names.length ? String(md.names[x.r] || '') : '', value: md.data[x.r][x.c] };
+    });
+  }
+
+  /** Make every hidden record value visible (text color reset; nothing else changes). -> the cells fixed (hiddenValues' form) */
+  function unhideValues() {
+    return withLock_(function () {
+      var list = hiddenValues();
+      var sh = model_().sheet;
+      list.forEach(function (x) { sh.getRange(x.row, x.col).setFontColor(null); });
+      return list;
+    });
+  }
+
   /** Problems with the sheet structure (empty list = OK). */
   function selfCheck() {
     var md = model_();
@@ -177,10 +217,16 @@ var Records = (function () {
     SheetModel.orphanKeys(md.keys, md.names).forEach(function (r) {
       probs.push('Row ' + (r + 1) + ' has Record ID ' + md.keys[r] + ' but no Scout name (cells moved without the hidden key column?)');
     });
+    try {
+      var hid = hiddenValues();
+      if (hid.length) probs.push(hid.length + ' tracking value(s) can\'t be seen (white text, no fill), e.g. row ' + hid[0].row + ' ' + hid[0].column +
+        '. Run Eagle Tracker → Admin → "Show hidden tracking values".');
+    } catch (e) { probs.push('Hidden-value check: ' + e.message); }
     return probs;
   }
 
-  return { invalidate: invalidate, get: get, all: all, columns: columns, findByEmail: findByEmail, insert: insert, update: update, move: move, selfCheck: selfCheck };
+  return { invalidate: invalidate, get: get, all: all, columns: columns, findByEmail: findByEmail, insert: insert, update: update, move: move,
+    selfCheck: selfCheck, hiddenValues: hiddenValues, unhideValues: unhideValues };
 })();
 
 function withLock_(fn) {

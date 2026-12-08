@@ -38,6 +38,7 @@ function onOpen() {
       .addItem('Anonymize this STAGING sheet (fake Scouts)…', 'menuAnonymizeStaging')
       .addItem('Logs: start a Life to Eagle Log for every Scout', 'menuStartLogs')
       .addItem('Sort EBoR Booked by EBoR date', 'menuSortEborBooked')
+      .addItem('Show hidden tracking values (white text on no fill)…', 'menuShowHiddenValues')
       .addItem('Workbook survey: export inventory (read-only)', 'menuWorkbookSurveyExport')
       .addItem('Workbook survey: pack files for analysis (read-only)', 'menuWorkbookSurveyPack')
       .addItem('Workbook survey: remove packs', 'menuWorkbookSurveyRemovePacks')
@@ -75,6 +76,25 @@ function menuSelfCheck() {
 }
 
 /** The Self-check report lines (the menu item and Admin → System). */
+/**
+ * Tracking values written into white-text cells were stored but invisible (2026-12-08). List them, then (after OK)
+ * reset their text color. Values are not changed.
+ */
+function menuShowHiddenValues() {
+  var ui = SpreadsheetApp.getUi();
+  var list = Records.hiddenValues();
+  if (!list.length) { ui.alert('No hidden tracking values: every filled record cell can be seen.'); return; }
+  var lines = list.slice(0, 30).map(function (x) {
+    var v = x.value instanceof Date ? Utilities.formatDate(x.value, Session.getScriptTimeZone(), 'MM/dd/yy') : String(x.value);
+    return 'Row ' + x.row + ' ' + x.scout + ': ' + x.column + ' = ' + v;
+  });
+  if (list.length > 30) lines.push('… and ' + (list.length - 30) + ' more');
+  if (ui.alert('Hidden tracking values', lines.join('\n') + '\n\nReset the text color of these ' + list.length + ' cell(s) so they show?',
+    ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+  var fixed = Records.unhideValues();
+  ui.alert(fixed.length + ' cell(s) now show their value.');
+}
+
 function selfCheckLines_() {
   var s = getSettings_();
   var who = ''; try { who = Session.getEffectiveUser().getEmail(); } catch (e) {}
