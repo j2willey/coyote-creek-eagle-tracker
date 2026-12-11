@@ -135,6 +135,7 @@
     import { api } from '/js/api.js';
     import { $, el, session, renderNav, needSignIn, isSignedOut, actionButton, setOutboxCount } from '/js/committee.js';
     import { mountOutbox } from '/js/outbox.js';
+    import { readRows, filledRows, noAutofill } from '/js/formRows.js';
     // Page actions next to the title (2026-11-05, option B); the Outbox is the bar's tab (its popup still opens
     // after an open-times email is drafted).
     const newBtn = actionButton({ label: 'New session', icon: 'plus', primary: true, title: 'Add a session (or click a day on the calendar)' });
@@ -497,9 +498,9 @@
     function ubRow(m = {}) {
       const row = el('div', { className: 'filerow' });
       row.style.gridTemplateColumns = '1.2fr 1.4fr 1fr';
-      row.append(el('input', { placeholder: 'Name', value: m.name || '', title: 'Name' }),
+      row.append(...noAutofill([el('input', { placeholder: 'Name', value: m.name || '', title: 'Name' }),
         el('input', { placeholder: 'Email', type: 'email', value: m.email || '', title: 'Email' }),
-        el('input', { placeholder: 'Phone', type: 'tel', value: m.phone || '', title: 'Phone' }));
+        el('input', { placeholder: 'Phone', type: 'tel', value: m.phone || '', title: 'Phone' })]));
       return row;
     }
     function ubCount(x) {
@@ -528,13 +529,12 @@
     $('ubAdd').onclick = () => $('ubRows').append(ubRow());
     $('ubCancel').onclick = () => showUnitBoard(shown, true);
     $('ubSave').onclick = async () => {
-      const members = [...$('ubRows').children].map(r => ({ name: r.children[0].value, email: r.children[1].value, phone: r.children[2].value }))
-        .filter(m => m.name.trim() || m.email.trim() || m.phone.trim());
       $('ubSave').disabled = true; infoMsg('Saving…', 'muted');
       try {
+        const members = filledRows(readRows($('ubRows'), ['name', 'email', 'phone']));   // js/formRows.js
         const r = await api('saveUnitBoard', { session, key: shown.key, members });
         shown.board = r.board; showUnitBoard(shown, true); infoMsg(r.message, 'ok'); load();
-      } catch (e) { infoMsg(e.message, 'err'); }
+      } catch (e) { infoMsg((e && e.message) || 'Could not save. Please try again.', 'err'); }
       $('ubSave').disabled = false;
     };
     const infoMsg = (t, cls) => { $('infoMsg').textContent = t; $('infoMsg').className = cls; };
