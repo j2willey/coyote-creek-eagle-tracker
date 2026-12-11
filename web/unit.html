@@ -69,6 +69,7 @@
     import './js/colResize.js';
     import { mountCalendar } from './js/calendarView.js';
     import { mountUnitContacts } from './js/unitContacts.js';
+    import { readRows, filledRows, noAutofill } from './js/formRows.js';
     const $ = (id) => document.getElementById(id);
     let session = null;
     try { session = localStorage.getItem('ccacSession'); } catch {}
@@ -77,10 +78,10 @@
     function memberRow(m = {}) {
       const row = el('div', { className: 'filerow' });
       row.style.gridTemplateColumns = '1.2fr 1.4fr 1fr';
-      row.append(
+      row.append(...noAutofill([
         el('input', { placeholder: 'Name', value: m.name || '', ariaLabel: 'Name' }),
         el('input', { placeholder: 'Email', type: 'email', value: m.email || '', ariaLabel: 'Email' }),
-        el('input', { placeholder: 'Phone', type: 'tel', value: m.phone || '', ariaLabel: 'Phone' }));
+        el('input', { placeholder: 'Phone', type: 'tel', value: m.phone || '', ariaLabel: 'Phone' })]));
       return row;
     }
 
@@ -106,12 +107,15 @@
       add.onclick = () => rows.append(memberRow());
       const save = el('button', { type: 'button', className: 'primary', textContent: 'Save board' });
       const out = el('p', { role: 'status' });
+      // Read the rows by their own inputs, and show any failure: a password manager's added elements once made this
+      // fail silently before anything was sent (lib: js/formRows.js).
       save.onclick = async () => {
-        const members = [...rows.children].map(r => ({ name: r.children[0].value, email: r.children[1].value, phone: r.children[2].value }))
-          .filter(m => m.name.trim() || m.email.trim() || m.phone.trim());
         save.disabled = true; out.textContent = 'Saving…'; out.className = 'muted';
-        try { const r = await api('saveBoard', { session, slotKey: x.key, members }); out.textContent = r.message; out.className = 'ok'; }
-        catch (e) { out.textContent = e.message; out.className = 'err'; }
+        try {
+          const members = filledRows(readRows(rows, ['name', 'email', 'phone']));
+          const r = await api('saveBoard', { session, slotKey: x.key, members }); out.textContent = r.message; out.className = 'ok';
+        }
+        catch (e) { out.textContent = (e && e.message) || 'Could not save. Please try again.'; out.className = 'err'; }
         save.disabled = false;
       };
       c.append(rows, el('p', {}, add), el('p', {}, save), out);

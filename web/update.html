@@ -108,6 +108,7 @@
     import { api } from './js/api.js';
     import { addFileRow as fileRow, chosenFiles, readBase64, uploadText, essppCheck } from './js/files.js';
     import { mountCalendar } from './js/calendarView.js';
+    import { readRows, filledRows, noAutofill } from './js/formRows.js';
     const $ = (id) => document.getElementById(id);
     const recordId = new URLSearchParams(location.search).get('r');
     let session = null;
@@ -310,17 +311,18 @@
       const row = document.createElement('div');
       row.className = 'filerow';
       row.style.gridTemplateColumns = '1.4fr 1fr';
-      row.append(Object.assign(document.createElement('input'), { type: 'email', placeholder: 'Email', value: x.email || '' }),
-                 Object.assign(document.createElement('input'), { placeholder: 'Who (optional)', value: x.note || '' }));
+      row.append(...noAutofill([Object.assign(document.createElement('input'), { type: 'email', placeholder: 'Email', value: x.email || '' }),
+                 Object.assign(document.createElement('input'), { placeholder: 'Who (optional)', value: x.note || '' })]));
       return row;
     }
     $('ccAdd').onclick = () => $('ccRows').append(ccRow());
     $('ccSave').onclick = async () => {
-      const people = [...$('ccRows').children].map(r => ({ email: r.children[0].value.trim(), note: r.children[1].value.trim() }))
-        .filter(p => p.email || p.note);
       $('ccSave').disabled = true; $('ccMsg').textContent = 'Saving…'; $('ccMsg').className = 'muted';
-      try { const r = await api('saveCc', { session, recordId, people }); $('ccMsg').textContent = r.message; $('ccMsg').className = 'ok'; }
-      catch (e) { $('ccMsg').textContent = e.message; $('ccMsg').className = 'err'; }
+      try {
+        const people = filledRows(readRows($('ccRows'), ['email', 'note'])).map(p => ({ email: p.email.trim(), note: p.note.trim() }));   // js/formRows.js
+        const r = await api('saveCc', { session, recordId, people }); $('ccMsg').textContent = r.message; $('ccMsg').className = 'ok';
+      }
+      catch (e) { $('ccMsg').textContent = (e && e.message) || 'Could not save. Please try again.'; $('ccMsg').className = 'err'; }
       $('ccSave').disabled = false;
     };
 
