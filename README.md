@@ -1137,8 +1137,10 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   sends a cancellation); moved row → invite moved and the Scout emailed.
 - **EBoR:** Booked / Moved / Cancelled is **one email** (4.1.a / b / c, Jim W. 2026-10-29): To the Scout **and** the
   unit contacts (Key 3 Unit Leader + Committee Chair + Unit Contacts tab), Cc parent/guardian + committee
-  (`eborMail_`). The unit-only emails 4.1.d–g are retired. The Booked email asks the unit for Unit Board Members only
-  when the unit is not under review (`{boardLink}` empty otherwise, so that paragraph drops out). The Moved email
+  (`eborMail_`). The unit-only emails 4.1.d–g are retired. The Booked email (4.1.a) asks the unit for Unit Board
+  Members. A unit under review gets its own Booked email instead, **4.1.j "Booked: Eagle Board of Review (unit under
+  review)"** (Jim W., 2026-12-12): no board request, and it says the district and council form the board (such a unit
+  may not supply Unit Board Members, and `/unit` refuses them). The Moved email
   says what changed (`Booking.changeWords`: "new place", "new date and time", …) and shows only the previous time
   and/or previous place that changed. Units not under
   review enter Unit Board Members on `/unit`; the family can add "others to invite". A board has **3 to 6** members
