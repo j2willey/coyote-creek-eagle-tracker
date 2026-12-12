@@ -33,7 +33,8 @@ var EmailMenu = (function () {
   // Retired templates whose drafts still count as "already waiting" / "sent" for the email that replaced them.
   var OLD = { 'EBoR reminder': ['EBoR reminder: Scout', 'EBoR reminder: board'],   // merged 2026-11-02
     // The menu's "Booked: Eagle Board of Review" drafts 4.1.j instead when the unit is under review (2026-12-12).
-    'Booked: Eagle Board of Review': ['Booked: Eagle Board of Review (unit under review)'] };
+    // Its first name (too long for a Doc tab title) is kept for drafts queued before the rename.
+    'Booked: Eagle Board of Review': ['Booked: EBoR (unit under review)', 'Booked: Eagle Board of Review (unit under review)'] };
 
   function fits(e, section) {
     if (e.sections === '*') return !!section && NO_STATUS.indexOf(section) < 0;
