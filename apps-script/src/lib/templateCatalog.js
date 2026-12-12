@@ -9,6 +9,7 @@ var TemplateCatalog = (function () {
   var SIGN = ['', 'Coyote Creek District Advancement Committee'];
   var ADULT = 'Youth protection: a parent/guardian or another adult 21 or older must be with the Scout for the whole call.';
   var ADULT_IN_PERSON = 'Youth protection: a parent/guardian or another adult 21 or older must come with the Scout to the review.';
+  var TAB_TITLE_MAX = 50;   // Google Docs' limit on a tab title (addDocumentTab)
   var TYPES = { Intake: 'Pre-Review Call', ESSPPR: 'Proposal Review', EBoR: 'Eagle Board of Review' };
 
   function t(key, cls, vars, subject, body, cc, mode) {
@@ -121,7 +122,7 @@ var TemplateCatalog = (function () {
   var EBOR_VARS = ['scout', 'unit', 'type', 'when', 'was', 'where', 'wasWhere', 'change', 'changeText', 'pageLink', 'boardLink', 'committeeEmail', 'with'];
   var EBOR_HELLO = 'Hello {scout} and {unit} leaders,';
   var EBOR_ASK = 'Questions? Email the committee at {committeeEmail}.';
-  var EBOR_BOOKED_UR = 'Booked: Eagle Board of Review (unit under review)';
+  var EBOR_BOOKED_UR = 'Booked: EBoR (unit under review)';
   LIST.push(t('Booked: Eagle Board of Review', 'A', EBOR_VARS, 'Eagle Board of Review booked: {scout} ({unit}), {when}', [
     EBOR_HELLO, '', '{scout}\'s Eagle Board of Review is booked.', '', '- When: {when}', '- Where: {where}', '- With: {with}', '',
     '{scout}: wear your field uniform and bring your Scout Handbook. A calendar invitation is on its way. ' +
@@ -335,7 +336,7 @@ var TemplateCatalog = (function () {
     'Proposal not approved': ['2.3.c', 'any Proposal stage before approval', 'Proposal Not Approved', 'Review outcome or row action "Not approved" (with note)', SF],
     'Book: Eagle Board of Review': ['3.2.a', 'Application Submitted / Proposal Approved', 'Application Verified', 'Row action "Application verified" (or resend); fills "Emailed to set up EBoR" when sent', SF + ', ' + UC],
     'Booked: Eagle Board of Review': ['4.1.a', 'Application Verified / EBoR Paused', 'EBoR Booked', 'EBoR booked (online, create-and-book; not shadow)', 'Scout + ' + UC + '; Cc parent/guardian'],
-    'Booked: Eagle Board of Review (unit under review)': ['4.1.j', 'Application Verified / EBoR Paused', 'EBoR Booked', 'EBoR booked for a Scout whose unit is under review (Unit Info → Under Review): used instead of 4.1.a; no Unit Board Members request', 'Scout + ' + UC + '; Cc parent/guardian'],
+    'Booked: EBoR (unit under review)': ['4.1.j', 'Application Verified / EBoR Paused', 'EBoR Booked', 'EBoR booked for a Scout whose unit is under review (Unit Info → Under Review): used instead of 4.1.a; no Unit Board Members request', 'Scout + ' + UC + '; Cc parent/guardian'],
     'Moved: Eagle Board of Review': ['4.1.b', 'EBoR Booked', '(same)', 'Booked slot moved (committee schedule page or the schedule sheet)', 'Scout + ' + UC + '; Cc parent/guardian'],
     'Cancelled: Eagle Board of Review': ['4.1.c', 'EBoR Booked', 'Application Verified', 'Booking cancelled', 'Scout + ' + UC + '; Cc parent/guardian'],
     'EBoR reminder': ['4.3.c', 'EBoR Booked', '(same)', 'Settings → eborReminderDays (3) before the board: drafted into the Outbox; send now or Send later', 'Scout + district reps on the slot + Unit Board Members; Cc parent/guardian + committee'],
@@ -362,6 +363,8 @@ var TemplateCatalog = (function () {
     var m = META[x.key];
     if (!m) throw new Error('TemplateCatalog: no ID for "' + x.key + '"');
     x.id = m[0]; x.from = m[1]; x.to = m[2]; x.trigger = m[3]; x.recipients = m[4];
+    // Google Docs refuses a tab title over 50 characters (addDocumentTab), which fails "add missing tabs" for all.
+    if (tabTitle(x).length > TAB_TITLE_MAX) throw new Error('TemplateCatalog: tab title "' + tabTitle(x) + '" is over ' + TAB_TITLE_MAX + ' characters');
   });
   // Planned emails (catalog only; a tab is created when the email is built) and emails built into the code (no tab).
   var OTHER = [
@@ -493,7 +496,7 @@ var TemplateCatalog = (function () {
     return { text: text, bullets: bullets, grey: grey.filter(function (r) { return r[1] > r[0]; }), heading: heading };
   }
 
-  return { PHASES: PHASES, OTHER: OTHER, idOf: idOf, tabTitle: tabTitle, phaseOf: phaseOf, cmpId: cmpId, findTab: findTab,
+  return { TAB_TITLE_MAX: TAB_TITLE_MAX, PHASES: PHASES, OTHER: OTHER, idOf: idOf, tabTitle: tabTitle, phaseOf: phaseOf, cmpId: cmpId, findTab: findTab,
     catalogRows: catalogRows, MAP_TITLE: 'Catalog (map of every email)', fillPlan: fillPlan, LIST: LIST, TYPES: TYPES, get: get, seedLines: seedLines, howTo: howTo, HOWTO_TITLE: 'How to edit' };
 })();
 

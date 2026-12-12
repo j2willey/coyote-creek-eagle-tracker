@@ -62,6 +62,11 @@ describe('TemplateCatalog', () => {
     expect(new Set(C.LIST.map(x => x.key)).size).toBe(C.LIST.length);
   });
 
+  it('every tab title fits Google Docs\' 50-character limit (a longer one fails "add missing tabs")', () => {
+    expect(C.TAB_TITLE_MAX).toBe(50);
+    C.LIST.forEach(x => expect(C.tabTitle(x).length, C.tabTitle(x)).toBeLessThanOrEqual(50));
+  });
+
   it('sign-in and confirm emails are never copied to the group', () => {
     expect(C.get('Sign-in link').cc).toBe('none');
     expect(C.get('Confirm your submission').cc).toBe('none');
@@ -89,7 +94,7 @@ describe('EBoR: one email to the Scout and the unit (2026-10-29)', () => {
   });
 
   it('booked, unit under review (4.1.j): its own email; never asks for Unit Board Members, says the district and council form the board', () => {
-    const k = 'Booked: Eagle Board of Review (unit under review)';
+    const k = 'Booked: EBoR (unit under review)';
     expect(C.get(k).id).toBe('4.1.j');
     expect(C.get(k).vars).not.toContain('boardLink');
     const ur = render(k, {});                                                  // boardLink given anyway: never shown
@@ -107,7 +112,7 @@ describe('EBoR: one email to the Scout and the unit (2026-10-29)', () => {
 
   it('the Email menu counts a 4.1.j draft as the Booked EBoR email already waiting', () => {
     const E = require('../apps-script/src/lib/emailMenu.js');
-    expect(E.recent('Booked: Eagle Board of Review', [{ template: 'Booked: Eagle Board of Review (unit under review)', status: 'Pending' }], Date.now()))
+    expect(E.recent('Booked: Eagle Board of Review', [{ template: 'Booked: EBoR (unit under review)', status: 'Pending' }], Date.now()))
       .toBe('already waiting in the Outbox');
   });
 

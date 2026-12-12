@@ -318,7 +318,7 @@ function eborMail_(rec, kind, whenText, where, was, by, committee, extra) {
   var scout = String(rec.fields.scout_name || ''), unit = String(rec.fields.unit || '');
   var u = Units.find(units_(), unit);
   // Unit under review: its own Booked email (4.1.j): the district and council form the board, the unit supplies none.
-  if (kind === 'booked' && u && u.underReview) key = 'Booked: Eagle Board of Review (unit under review)';
+  if (kind === 'booked' && u && u.underReview) key = 'Booked: EBoR (unit under review)';
   var contacts = u ? u.contacts : [];
   if (!contacts.length) {
     notifyAdmin_('No unit contacts for ' + unit, 'EBoR ' + kind + ' for ' + scout + ': the email went to the Scout and parent only, because ' +

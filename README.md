@@ -1138,7 +1138,7 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
 - **EBoR:** Booked / Moved / Cancelled is **one email** (4.1.a / b / c, Jim W. 2026-10-29): To the Scout **and** the
   unit contacts (Key 3 Unit Leader + Committee Chair + Unit Contacts tab), Cc parent/guardian + committee
   (`eborMail_`). The unit-only emails 4.1.d–g are retired. The Booked email (4.1.a) asks the unit for Unit Board
-  Members. A unit under review gets its own Booked email instead, **4.1.j "Booked: Eagle Board of Review (unit under
+  Members. A unit under review gets its own Booked email instead, **4.1.j "Booked: EBoR (unit under
   review)"** (Jim W., 2026-12-12): no board request, and it says the district and council form the board (such a unit
   may not supply Unit Board Members, and `/unit` refuses them). The Moved email
   says what changed (`Booking.changeWords`: "new place", "new date and time", …) and shows only the previous time
