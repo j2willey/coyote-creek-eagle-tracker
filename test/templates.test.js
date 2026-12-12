@@ -88,6 +88,29 @@ describe('EBoR: one email to the Scout and the unit (2026-10-29)', () => {
     expect(underReview.text).toContain('ccac@x.org');
   });
 
+  it('booked, unit under review (4.1.j): its own email; never asks for Unit Board Members, says the district and council form the board', () => {
+    const k = 'Booked: Eagle Board of Review (unit under review)';
+    expect(C.get(k).id).toBe('4.1.j');
+    expect(C.get(k).vars).not.toContain('boardLink');
+    const ur = render(k, {});                                                  // boardLink given anyway: never shown
+    expect(ur.errors).toEqual([]);
+    expect(ur.subject).toBe('Eagle Board of Review booked: Scout Nine (T910), Wed 11/4 7:30 PM');
+    expect(ur.text).toMatch(/^Hello Scout Nine and T910 leaders,/);
+    expect(ur.text).toContain('- With: Pat Q, Sam R');
+    expect(ur.text).toContain('because T910 is under review, the unit does not provide Unit Board Members');
+    expect(ur.text).toContain('The district and council will form the board');
+    expect(ur.text).not.toContain('please arrange');
+    expect(ur.text).not.toContain('https://x/signin\.');                    // no board-entry link
+    expect(ur.text).not.toMatch(/own meeting or Court of Honor/);
+    expect(ur.text).toContain('ccac@x.org');
+  });
+
+  it('the Email menu counts a 4.1.j draft as the Booked EBoR email already waiting', () => {
+    const E = require('../apps-script/src/lib/emailMenu.js');
+    expect(E.recent('Booked: Eagle Board of Review', [{ template: 'Booked: Eagle Board of Review (unit under review)', status: 'Pending' }], Date.now()))
+      .toBe('already waiting in the Outbox');
+  });
+
   it('moved says what changed; cancelled tells the unit nothing is needed', () => {
     const mv = render('Moved: Eagle Board of Review', { was: 'Mon 11/2 7:30 PM', wasWhere: '', change: 'moved', changeText: 'new date' });
     expect(mv.subject).toBe('Eagle Board of Review moved: Scout Nine (T910), Wed 11/4 7:30 PM');

@@ -121,6 +121,7 @@ var TemplateCatalog = (function () {
   var EBOR_VARS = ['scout', 'unit', 'type', 'when', 'was', 'where', 'wasWhere', 'change', 'changeText', 'pageLink', 'boardLink', 'committeeEmail', 'with'];
   var EBOR_HELLO = 'Hello {scout} and {unit} leaders,';
   var EBOR_ASK = 'Questions? Email the committee at {committeeEmail}.';
+  var EBOR_BOOKED_UR = 'Booked: Eagle Board of Review (unit under review)';
   LIST.push(t('Booked: Eagle Board of Review', 'A', EBOR_VARS, 'Eagle Board of Review booked: {scout} ({unit}), {when}', [
     EBOR_HELLO, '', '{scout}\'s Eagle Board of Review is booked.', '', '- When: {when}', '- Where: {where}', '- With: {with}', '',
     '{scout}: wear your field uniform and bring your Scout Handbook. A calendar invitation is on its way. ' +
@@ -128,6 +129,16 @@ var TemplateCatalog = (function () {
     'Unit leaders: please arrange your Unit Board Members (usually 2 to 4 adults from your unit committee) and enter their names, ' +
     'emails and phone numbers here, signing in with your own email address: {boardLink}. They will receive the calendar invitation and the agenda.', '',
     'Questions, or would you like to hold the board on your own meeting or Court of Honor night? Email the committee at {committeeEmail}.']));
+  // Unit under review (Jim W., 2026-12-12): its own Booked email. The unit may not supply Unit Board Members: the
+  // district and council form the board, so this one never asks for them (no {boardLink}) and says who does.
+  LIST.push(t(EBOR_BOOKED_UR, 'A', EBOR_VARS.filter(function (v) { return v !== 'boardLink'; }),
+    'Eagle Board of Review booked: {scout} ({unit}), {when}', [
+    EBOR_HELLO, '', '{scout}\'s Eagle Board of Review is booked.', '', '- When: {when}', '- Where: {where}', '- With: {with}', '',
+    '{scout}: wear your field uniform and bring your Scout Handbook. A calendar invitation is on its way. ' +
+    'To cancel or change (up to 24 hours before): {pageLink}', '',
+    'Unit leaders: because {unit} is under review, the unit does not provide Unit Board Members for this board. ' +
+    'The district and council will form the board, so there is nothing for you to arrange or enter on the site.', '',
+    EBOR_ASK]));
   LIST.push(t('Moved: Eagle Board of Review', 'A', EBOR_VARS, 'Eagle Board of Review {change}: {scout} ({unit}), {when}', [
     EBOR_HELLO, '', '{scout}\'s Eagle Board of Review has a {changeText}.', '', '- When: {when}', '- Where: {where}',
     '- Previous time: {was}', '- Previous place: {wasWhere}', '',
@@ -324,6 +335,7 @@ var TemplateCatalog = (function () {
     'Proposal not approved': ['2.3.c', 'any Proposal stage before approval', 'Proposal Not Approved', 'Review outcome or row action "Not approved" (with note)', SF],
     'Book: Eagle Board of Review': ['3.2.a', 'Application Submitted / Proposal Approved', 'Application Verified', 'Row action "Application verified" (or resend); fills "Emailed to set up EBoR" when sent', SF + ', ' + UC],
     'Booked: Eagle Board of Review': ['4.1.a', 'Application Verified / EBoR Paused', 'EBoR Booked', 'EBoR booked (online, create-and-book; not shadow)', 'Scout + ' + UC + '; Cc parent/guardian'],
+    'Booked: Eagle Board of Review (unit under review)': ['4.1.j', 'Application Verified / EBoR Paused', 'EBoR Booked', 'EBoR booked for a Scout whose unit is under review (Unit Info → Under Review): used instead of 4.1.a; no Unit Board Members request', 'Scout + ' + UC + '; Cc parent/guardian'],
     'Moved: Eagle Board of Review': ['4.1.b', 'EBoR Booked', '(same)', 'Booked slot moved (committee schedule page or the schedule sheet)', 'Scout + ' + UC + '; Cc parent/guardian'],
     'Cancelled: Eagle Board of Review': ['4.1.c', 'EBoR Booked', 'Application Verified', 'Booking cancelled', 'Scout + ' + UC + '; Cc parent/guardian'],
     'EBoR reminder': ['4.3.c', 'EBoR Booked', '(same)', 'Settings → eborReminderDays (3) before the board: drafted into the Outbox; send now or Send later', 'Scout + district reps on the slot + Unit Board Members; Cc parent/guardian + committee'],

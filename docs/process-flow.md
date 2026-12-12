@@ -141,6 +141,7 @@ Emails about a Scout go **To the Scout, Cc the parent/guardian** and the committ
 | Approved with more signatures to come | The signed-so-far copy to the next signer(s), now or as an Outbox draft | B |
 | Review outcome / dashboard row actions | Approved, revisions, not approved, application acknowledgement, EBoR next steps, EBoR paused, not awarded, Council paperwork, New Eagle Scout | Outbox draft |
 | EBoR booked / moved / cancelled | One email To the Scout **and** the unit contacts (4.1.a / b / c), Cc parent + committee | A when the Scout did it; B when a member did |
+| EBoR booked, unit under review | 4.1.j instead of 4.1.a: no Unit Board Members request; the district and council form the board | A when the Scout did it; B when a member did |
 | EBoR in 7 days, no Unit Board Members | 4.1.h to the unit contacts | Outbox draft |
 | 3 days before an EBoR | 4.3.c one reminder to the Scout and the board (Cc parent + committee) | Outbox draft (Send later) |
 | Board paperwork signed outside the room | 4.4.a Signature request to each signer only; 4.4.b Signatures complete to the member who asked | automatic |
