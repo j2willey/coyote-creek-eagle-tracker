@@ -51,7 +51,13 @@ function actionCommitteeSchedule_(req) {
   var units = [];
   try { units = units_(); } catch (e) {}
   var announce = eagleAnnounce_();                         // "If awarded: 110th Eagle Scout of Troop 910" (2026-11-01)
+  // The Scout's Drive folder on every booked session (Jim W., 2026-12-21): from the row's hidden _folder_id, no Drive calls.
+  var folderOf = {};
+  try { Records.all(['_folder_id']).forEach(function (r) { if (String(r._folder_id || '').trim()) folderOf[r.recordId] = String(r._folder_id).trim(); }); }
+  catch (e) { console.warn('schedule folders: ' + e); }
   var slots = CommitteeSchedule.entries(rows, s).filter(function (x) { return x.end >= since; }).map(function (x) {
+    var fid = x.booked ? folderOf[String((byKey[x.key] || {}).record_id || '')] : '';
+    if (fid) x.folderUrl = 'https://drive.google.com/drive/folders/' + fid;
     if (x.type === 'EBoR' && x.booked) {                   // Unit Board Members (entered by the unit or a member)
       var r = byKey[x.key] || {};
       x.eagleNumber = x.end > Date.now() - 12 * 3600 * 1000 ? (announce[String(r.record_id || '')] || '') : '';
