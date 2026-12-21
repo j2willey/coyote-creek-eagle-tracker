@@ -15,7 +15,8 @@
  *                              is folded in. Close record… from there remembers the stage before Pending Close.
  *   unpend     Not closing after all… back to the stage it came from (or a chosen one); a reason is required
  * None of them sends an email (members can still use Email…), clears "new files" and writes the Life to Eagle Log.
- * The Scout's folder does NOT move when a record is closed (the January archive moves it).
+ * Close record… moves the Scout's folder to Archive/Closed (Settings → closedFolder; Records.move → placeFolder_,
+ * 2026-12-21); Reopen… moves it back out. Pending Close leaves it where it is.
  */
 
 /** The row actions above. c: committeeMe_ result; req: the rowAction request. */
@@ -88,7 +89,7 @@ function actionClosing_(c, req) {
     catch (e) { Records.update(rec.recordId, cleared); throw e; }          // no Closed section yet: leave the record as it was
     clearPending_(rec.recordId);
     addRecordNote_(rec.recordId, Closing.closeLine(short, by, p.closed.r, p.closed.n));
-    return { message: scout + ': closed (' + p.closed.r + '). No email was sent; the folder has not moved. Reopen is on the Closed row.', outboxId: '' };
+    return { message: scout + ': closed (' + p.closed.r + '). No email was sent; the folder moves to ' + EagleDone.closedPath(s) + '/. Reopen is on the Closed row.', outboxId: '' };
   }
 
   if (a.closing === 'reopen') {
@@ -99,7 +100,7 @@ function actionClosing_(c, req) {
     Records.move(rec.recordId, rp.to);
     clearPending_(rec.recordId);
     addRecordNote_(rec.recordId, Closing.reopenLine(short, by, SettingsModel.sectionLabel(s, rp.to), req.note));
-    return { message: scout + ': reopened in ' + SettingsModel.sectionLabel(s, rp.to) + '. No email was sent.', outboxId: '' };
+    return { message: scout + ': reopened in ' + SettingsModel.sectionLabel(s, rp.to) + '. No email was sent; the folder is back out of ' + EagleDone.closedPath(s) + '/.', outboxId: '' };
   }
 
   // keep: snooze the "Close?" suggestion

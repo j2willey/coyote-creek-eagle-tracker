@@ -8,8 +8,9 @@
  *
  * Folder placement (Scouts folder): active Scouts in 202x; once an EBoR date is set, the EBoR year folder (2026, ...;
  * every folder in a year folder is an Eagle or about to be one); Eagle Not Awarded / Proposal Not Approved in the
- * exceptions folder. EBoR Paused stays where it is until the board is booked again. Closed stays where it is too
- * (the January archive moves it to Archive/Closed; Reopen puts the row back without moving the folder).
+ * exceptions folder. EBoR Paused and Pending Close stay where they are. Closed goes to Archive/Closed (Settings →
+ * closedFolder) when the record is closed (Jim W., 2026-12-21; before, only the January archive moved it); Reopen
+ * brings it back out (placeTarget).
  */
 var EagleDone = (function () {
   function str(v) { return v == null ? '' : String(v).trim(); }
@@ -28,8 +29,27 @@ var EagleDone = (function () {
     if (YEAR_SECTIONS.indexOf(sectionKey) >= 0) return y ? y[1] : null;          // booked without a date yet: leave it
     if (sectionKey === 'ebor_paused') return null;                                // until the board is booked again
     if (sectionKey === 'pending_close') return null;                              // stays put until it is closed or comes back
-    if (sectionKey === 'closed') return null;                                     // stays put; the January archive moves it (Archive/Closed)
+    if (sectionKey === 'closed') return closedPath(s);                            // Archive/Closed, at close (2026-12-21)
     return str(s.inProgressFolder) || '202x';
+  }
+
+  /** Settings closedFolder -> 'Archive/Closed' (path under the Scouts folder, '/'-separated); blank = the default. */
+  function closedPath(settings) {
+    var parts = str((settings || {}).closedFolder).split(/[\/\\]+/).map(str).filter(Boolean);
+    return parts.length ? parts.join('/') : 'Archive/Closed';
+  }
+
+  /**
+   * Where the folder should go, given where it is now (currentPath: its path under the Scouts folder, '' = not under
+   * it / unknown), or null = leave it. Like placeFor, except a record reopened (or set aside) into a stage that leaves
+   * folders put (EBoR Paused, Pending Close) does not stay in the Closed archive: back to its EBoR year, else 202x.
+   */
+  function placeTarget(sectionKey, eborYmd, settings, currentPath) {
+    var t = placeFor(sectionKey, eborYmd, settings);
+    if (t) return t;
+    if (sectionKey === 'closed' || str(currentPath) !== closedPath(settings)) return null;
+    var y = /^(\d{4})-\d{2}-\d{2}/.exec(str(eborYmd));
+    return y ? y[1] : (str((settings || {}).inProgressFolder) || '202x');
   }
 
   /** "T2019" -> "Troop 2019", "C917" -> "Crew 917", "S5" -> "Ship 5"; anything else as typed. */
@@ -74,7 +94,7 @@ var EagleDone = (function () {
     return out;
   }
 
-  return { EXCEPTION_SECTIONS: EXCEPTION_SECTIONS, placeFor: placeFor, unitName: unitName, longDate: longDate,
+  return { EXCEPTION_SECTIONS: EXCEPTION_SECTIONS, placeFor: placeFor, placeTarget: placeTarget, closedPath: closedPath, unitName: unitName, longDate: longDate,
     firstName: firstName, preferred: preferred, preferredList: preferredList, display: display, fileNames: fileNames, recipients: recipients };
 })();
 

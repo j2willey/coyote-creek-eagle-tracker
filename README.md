@@ -69,7 +69,7 @@ Section names and order live in Settings (columns D:G); keys never change.
 | `ebor_booked` / `ebor_paused` | EBoR Booked / EBoR Paused | Invite to Scout, parent, reps and unit board members |
 | `eagle_earned` / `eagle_not_awarded` | Eagle Earned / Eagle Not Awarded | Outcome |
 | `beyond_age`, `proposal_not_approved` | Beyond Age: Special Needs, Proposal Not Approved | Side sections (bottom of the tab) |
-| `closed` | Closed | Terminal side section (last): withdrew, aged out, extension denied, moved away, duplicate. Status only; Scout's page: "Your record is closed. Questions? Reply to the committee." No email, folder stays put. Closed in a past year: archived each January (see Admin page) |
+| `closed` | Closed | Terminal side section (last): withdrew, aged out, extension denied, moved away, duplicate. Status only; Scout's page: "Your record is closed. Questions? Reply to the committee." No email; the folder moves to `Archive/Closed` (`closedFolder`) and comes back out on Reopen. Closed in a past year: archived each January (see Admin page) |
 
 Committee members move Scouts with the row's **Action** dropdown (rows land at the **top** of the new section).
 Every event and typed note is kept in a per-Scout **Life to Eagle Log** (Google Doc), linked from the Notes cell.
@@ -329,7 +329,7 @@ The production cutover steps (folders, logs, Unit Info highlight, protections) a
 | `closeReviewDays` | 180 | Proposal Not Approved / EBoR Paused with no log line or update for this many days: amber "Close?" tag and digest line (also at 18 or older). Beyond Age is never suggested |
 | `closeSnoozeDays` | 90 | "Keep open" hides the "Close?" suggestion for this many days |
 | `eagleArchiveTab` | Eagle Archive | January archive: a past year's Eagles go to the top of this tab, in the tracking spreadsheet |
-| `closedFolder` | Archive/Closed | January archive: Closed Scouts' folders move to `<Scouts folder>/<this path>` (created when missing) |
+| `closedFolder` | Archive/Closed | Closed Scouts' folders move to `<Scouts folder>/<this path>` (created when missing) when the record is closed; the January archive uses it too |
 | `eborSignupUrl`, `reviewSignupUrl` | | `{scheduleLink}` while those types aren't booked online |
 
 ## Features in detail
@@ -643,7 +643,7 @@ Each dashboard row has an **Action** dropdown (⋯) with the actions allowed for
 | EBoR paused… | EBoR Booked | EBoR Date | EBoR Paused | "EBoR paused" with what must be completed (Outbox draft) |
 | Eagle not awarded… | EBoR Booked | EBoR Date | Eagle Not Awarded | "Eagle not awarded" with the stated reasons (Outbox draft) |
 | Eagle not awarded (no reconvening)… | EBoR Paused | (EBoR Date unchanged) | Eagle Not Awarded | "Eagle not awarded" with the stated reasons (Outbox draft) |
-| **Close record…** | EBoR Paused, Eagle Not Awarded, Beyond Age, Proposal Not Approved, Pending Close | Reason (required: Withdrew, Aged out (no extension), Extension denied, Moved out of district, Duplicate or error, Other + text), date (default today, not future), optional note → hidden `_closed`; clears "new files" | Closed | none (Email… still works). Log line "Closed: <reason> (<note>)". The folder does not move |
+| **Close record…** | EBoR Paused, Eagle Not Awarded, Beyond Age, Proposal Not Approved, Pending Close | Reason (required: Withdrew, Aged out (no extension), Extension denied, Moved out of district, Duplicate or error, Other + text), date (default today, not future), optional note → hidden `_closed`; clears "new files" | Closed | none (Email… still works). Log line "Closed: <reason> (<note>)". The folder moves to `<Scouts folder>/Archive/Closed` (`closedFolder`, created when missing; logged); Reopen moves it back to the stage's folder. Setup / repair files the folders of records closed before 2026-12-21 |
 | **Reopen…** | Closed | Reason (required, logged); `_closed` cleared | where it came from (`_closed`), or a stage you pick | none |
 | Keep open | Proposal Not Approved, EBoR Paused, **only rows with a "Close?" tag** | `_close_snooze` = today + `closeSnoozeDays`; logged | | none |
 | Clear "Close?"… | every open stage, **only rows still marked "Close?"** by the retired Mark "Close?"… (Move to Pending Close… replaced it on 2026-12-21; Setup / repair moves marked rows in) | `_close_flag` cleared; optional note logged (with what it said). Close record… and Reopen… clear it too | | none |

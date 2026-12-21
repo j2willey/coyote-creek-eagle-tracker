@@ -1,32 +1,38 @@
 /**
  * Where a Scout's folder lives (Jim W., 2026-10-23). Rules in lib/eagleDone.js (placeFor):
  * 202x while active; the EBoR year folder once an EBoR date is set (moved again if the board moves to another year);
- * Exceptions for Eagle Not Awarded / Proposal Not Approved; EBoR Paused stays put until booked again.
+ * Exceptions for Eagle Not Awarded / Proposal Not Approved; EBoR Paused stays put until booked again; Closed in
+ * Archive/Closed (2026-12-21), and back out on Reopen.
  *
  * Event-driven: Records.move and Records.update (when the EBoR Date changes) call placeFolderQuietly_. Only folders
  * linked to the record (hidden _folder_id) are moved. Admin → "Folders: place by stage…" checks every Scout
  * (report first, then apply).
  */
-function folderTarget_(rec) {
-  var s = getSettings_();
-  var eborCol = stageColumns_().ebor;
-  return EagleDone.placeFor(rec.section, eborCol ? Intake.dateKey(rec.fields[eborCol]) || '' : '', s);
+/** The folder's path under the Scouts folder ('2026', 'Archive/Closed'); '' when it is not under it (or too deep). */
+function folderPathUnder_(folder, rootId) {
+  var names = [], cur = folder;
+  for (var i = 0; i < 4; i++) {
+    var up = cur.getParents();
+    if (!up.hasNext()) return '';
+    cur = up.next();
+    if (cur.getId() === rootId) return names.join('/');
+    names.unshift(cur.getName());
+  }
+  return '';
 }
 
 /** -> {folder, from, to} when the record's folder is not where it belongs; null otherwise. */
 function folderMovePlan_(rec) {
-  var name = folderTarget_(rec);
-  if (!name) return null;
   var folder = linkedFolder_(rec);
   if (!folder) return null;
-  var parents = folder.getParents();
-  var cur = parents.hasNext() ? parents.next() : null;
-  var rootId = String(getSettings_().scoutsFolderId || '');
-  if (cur && cur.getName() === name) {
-    var up = cur.getParents();
-    if (!up.hasNext() || up.next().getId() === rootId) return null;     // already in <Scouts>/<name>
-  }
-  return { folder: folder, from: cur ? cur.getName() : '(none)', to: name };
+  var s = getSettings_();
+  var eborCol = stageColumns_().ebor;
+  var rootId = String(s.scoutsFolderId || '');
+  var here = folderPathUnder_(folder, rootId);
+  var to = EagleDone.placeTarget(rec.section, eborCol ? Intake.dateKey(rec.fields[eborCol]) || '' : '', s, here);
+  if (!to || to === here) return null;
+  var p = folder.getParents();
+  return { folder: folder, from: here || (p.hasNext() ? p.next().getName() : '(none)'), to: to };
 }
 
 function placeFolder_(recordId) {
@@ -36,7 +42,8 @@ function placeFolder_(recordId) {
   if (!p) return null;
   var s = getSettings_();
   if (!s.scoutsFolderId) return null;
-  var target = childFolder_(DriveApp.getFolderById(s.scoutsFolderId), p.to);
+  var target = DriveApp.getFolderById(s.scoutsFolderId);
+  p.to.split('/').forEach(function (seg) { target = childFolder_(target, seg); });   // Archive/Closed: two levels
   p.folder.moveTo(target);
   addRecordNote_(recordId, Intake.shortDate(new Date()) + ' [tool] Folder moved from ' + p.from + '/ to ' + p.to + '/');
   return p;
