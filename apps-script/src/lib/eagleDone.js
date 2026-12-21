@@ -27,6 +27,7 @@ var EagleDone = (function () {
     var y = /^(\d{4})-\d{2}-\d{2}/.exec(str(eborYmd));
     if (YEAR_SECTIONS.indexOf(sectionKey) >= 0) return y ? y[1] : null;          // booked without a date yet: leave it
     if (sectionKey === 'ebor_paused') return null;                                // until the board is booked again
+    if (sectionKey === 'pending_close') return null;                              // stays put until it is closed or comes back
     if (sectionKey === 'closed') return null;                                     // stays put; the January archive moves it (Archive/Closed)
     return str(s.inProgressFolder) || '202x';
   }

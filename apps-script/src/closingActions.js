@@ -10,6 +10,10 @@
  *   flag       Mark "Close?"…  (2026-11-27) a hand-set "Close?" with a reason, on any open stage; the row stays put and
  *                              "new files" is left alone (flagging is not a look at the files)
  *   unflag     Clear "Close?"… takes it off; Close record… and Reopen… clear it too
+ *   pend       Move to Pending Close… (2026-12-21) expected to close, nothing official yet: the row moves to Pending Close
+ *                              (Exceptions tab) with a reason; _pending_close remembers {r, d, by, from}; a "Close?" mark
+ *                              is folded in. Close record… from there remembers the stage before Pending Close.
+ *   unpend     Not closing after all… back to the stage it came from (or a chosen one); a reason is required
  * None of them sends an email (members can still use Email…), clears "new files" and writes the Life to Eagle Log.
  * The Scout's folder does NOT move when a record is closed (the January archive moves it).
  */
@@ -25,7 +29,8 @@ function actionClosing_(c, req) {
   }
   var cols = Records.columns();
   var flagging = a.closing === 'flag' || a.closing === 'unflag';
-  var needCol = a.closing === 'keep' ? Closing.SNOOZE_COLUMN : flagging ? Closing.FLAG_COLUMN : Closing.COLUMN;
+  var pending = a.closing === 'pend' || a.closing === 'unpend';
+  var needCol = a.closing === 'keep' ? Closing.SNOOZE_COLUMN : flagging ? Closing.FLAG_COLUMN : pending ? Closing.PENDING_COLUMN : Closing.COLUMN;
   if (cols.indexOf(needCol) < 0) throw userError_('The tracking tab has no hidden ' + needCol + ' column yet. Run Admin → Setup / repair tabs, then try again.');
   var by = c.me.initials || c.email, today = todayYmd_(), short = Intake.shortDate(new Date());
   var scout = String(rec.fields.scout_name || '');
@@ -34,6 +39,34 @@ function actionClosing_(c, req) {
   if (cols.indexOf(Closing.SNOOZE_COLUMN) >= 0) cleared[Closing.SNOOZE_COLUMN] = '';
   var hadFlag = cols.indexOf(Closing.FLAG_COLUMN) >= 0 ? Closing.parseFlag(rec.fields[Closing.FLAG_COLUMN]) : null;
   if (cols.indexOf(Closing.FLAG_COLUMN) >= 0) cleared[Closing.FLAG_COLUMN] = '';      // closing or reopening ends a hand-set "Close?"
+  var hadPending = cols.indexOf(Closing.PENDING_COLUMN) >= 0 ? Closing.parsePending(rec.fields[Closing.PENDING_COLUMN]) : null;
+  if (cols.indexOf(Closing.PENDING_COLUMN) >= 0) cleared[Closing.PENDING_COLUMN] = '';
+  var keys = (s.sections || []).map(function (x) { return x.key; });
+
+  if (a.closing === 'pend') {
+    if (keys.indexOf(Closing.PENDING) < 0) throw userError_('The tracking tab has no Pending Close section yet. Run Admin → Setup / repair tabs, then try again.');
+    var pp = Closing.pendPlan({ section: rec.section, note: req.note, today: today, by: by, flag: hadFlag });
+    if (pp.errors.length) throw userError_(pp.errors.join(' '));
+    var pc = {};
+    pc[Closing.PENDING_COLUMN] = Closing.pendingCell(pp.pending);
+    if (cols.indexOf(Closing.FLAG_COLUMN) >= 0) pc[Closing.FLAG_COLUMN] = '';           // the "Close?" mark is folded in
+    if (cols.indexOf(Closing.SNOOZE_COLUMN) >= 0) pc[Closing.SNOOZE_COLUMN] = '';
+    Records.update(rec.recordId, pc);
+    Records.move(rec.recordId, Closing.PENDING);
+    addRecordNote_(rec.recordId, Closing.pendLine(short, by, SettingsModel.sectionLabel(s, rec.section), pp.pending.r));
+    return { message: scout + ': moved to Pending Close (Exceptions tab). No email was sent; the folder has not moved. ' +
+      'When it is official: Close record…; if not: Not closing after all….', outboxId: '' };
+  }
+  if (a.closing === 'unpend') {
+    var up = Closing.unpendPlan({ pending: hadPending, to: req.to, reason: req.note, sectionKeys: keys });
+    if (up.errors.length) throw userError_(up.errors.join(' '));
+    var uc0 = {};
+    uc0[Closing.PENDING_COLUMN] = '';
+    Records.update(rec.recordId, uc0);
+    Records.move(rec.recordId, up.to);
+    addRecordNote_(rec.recordId, Closing.unpendLine(short, by, SettingsModel.sectionLabel(s, up.to), req.note));
+    return { message: scout + ': back in ' + SettingsModel.sectionLabel(s, up.to) + '. No email was sent.', outboxId: '' };
+  }
 
   if (a.closing === 'flag') {
     var fp = Closing.flagPlan({ note: req.note, today: today, by: by, flagged: !!hadFlag });
@@ -54,7 +87,8 @@ function actionClosing_(c, req) {
   }
 
   if (a.closing === 'close') {
-    var p = Closing.closePlan({ section: rec.section, reason: req.reason, reasonText: req.reasonText, date: req.date, today: today, note: req.note, by: by });
+    var p = Closing.closePlan({ section: rec.section, reason: req.reason, reasonText: req.reasonText, date: req.date, today: today, note: req.note, by: by,
+      from: rec.section === Closing.PENDING && hadPending ? hadPending.from : '' });
     if (p.errors.length) throw userError_(p.errors.join(' '));
     var cell = {};
     cell[Closing.COLUMN] = Closing.closedCell(p.closed);
@@ -68,7 +102,6 @@ function actionClosing_(c, req) {
 
   if (a.closing === 'reopen') {
     var closed = Closing.parseClosed(rec.fields[Closing.COLUMN]);
-    var keys = (s.sections || []).map(function (x) { return x.key; });
     var rp = Closing.reopenPlan({ closed: closed, to: req.to, reason: req.note, sectionKeys: keys });
     if (rp.errors.length) throw userError_(rp.errors.join(' '));
     Records.update(rec.recordId, cleared);

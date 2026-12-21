@@ -7,7 +7,7 @@
 var EmailMenu = (function () {
   function str(v) { return v == null ? '' : String(v).trim(); }
   var DAY = 86400000;
-  var NO_STATUS = ['eagle_earned', 'eagle_not_awarded', 'proposal_not_approved', 'beyond_age'];
+  var NO_STATUS = ['eagle_earned', 'eagle_not_awarded', 'proposal_not_approved', 'beyond_age', 'pending_close'];
 
   // needs: '' | 'Intake' / 'ESSPPR' / 'EBoR' (the Scout's next slot of that type) | 'booked' (next session of any type)
   //        | 'note' (the committee's note: prefilled from the Scout's last request, editable)

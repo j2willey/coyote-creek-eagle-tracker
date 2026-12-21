@@ -95,7 +95,7 @@ var Stats = (function () {
     var council = recs.map(function (r) { return days(r.submitted, r.verified); })
       .filter(function (d) { return d !== null && d >= 0 && d < 365; });
     // Age-out watch: 17.5+ and not an Eagle yet (open stages only)
-    var CLOSED = ['eagle_earned', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'closed'];
+    var CLOSED = ['eagle_earned', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'pending_close', 'closed'];
     var watch = recs.filter(function (r) { return CLOSED.indexOf(r.section) < 0; }).map(function (r) { return { r: r, a: age(r.birth, today) }; })
       .filter(function (x) { return x.a !== null && x.a >= 17.5 && x.a < 18; });
     var watchBy = {};

@@ -15,7 +15,7 @@ var Board = (function () {
     { key: 'eagles', label: 'Eagles', cols: ['ebor'], sections: ['eagle_earned'], ageAt: 'ebor' },
     // Closed (2026-11-10, lib/closing.js) is the last group; the page hides it behind "Show closed (n)" and the tab's count leaves it out.
     { key: 'exceptions', label: 'Exceptions', cols: ['approved', 'ebor'], stage: true, closedGroup: 'closed',
-      sections: ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'closed'] }
+      sections: ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'pending_close', 'closed'] }
   ];
 
   function str(v) { return v == null ? '' : String(v).trim(); }
@@ -152,7 +152,10 @@ var Board = (function () {
           // Closed: why and when ({reason, date, by, from}); closeWhy: "Close?" suggestion text (lib/closing.js), '' = none
           closed: r.closed && str(r.closed.reason) ? { reason: str(r.closed.reason), date: str(r.closed.date), by: str(r.closed.by),
             from: label[r.closed.from] || str(r.closed.from) } : null,
-          closeWhy: r.section === 'closed' ? '' : str(r.closeWhy),
+          closeWhy: r.section === 'closed' || r.section === 'pending_close' ? '' : str(r.closeWhy),
+          // Pending Close (2026-12-21): why, when, who, and the stage it came from
+          pendingClose: r.section === 'pending_close' && r.pendingClose && str(r.pendingClose.why) ? { why: str(r.pendingClose.why), date: str(r.pendingClose.date),
+            by: str(r.pendingClose.by), from: label[r.pendingClose.from] || str(r.pendingClose.from) } : null,
           // "Close?" set by hand (2026-11-27, lib/closing.js parseFlag): {why, date, by}; not on Closed / Eagle Earned rows
           closeFlag: r.section !== 'closed' && r.section !== 'eagle_earned' && r.closeFlag && str(r.closeFlag.why)
             ? { why: str(r.closeFlag.why), date: str(r.closeFlag.date), by: str(r.closeFlag.by) } : null,

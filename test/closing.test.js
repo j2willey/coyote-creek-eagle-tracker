@@ -11,7 +11,7 @@ describe('Closed section (settings)', () => {
   const s = SettingsModel.parse([]);
   it('is the last side section, status only, with the neutral Scout text', () => {
     const keys = s.sections.map(x => x.key);
-    expect(keys.slice(-2)).toEqual(['proposal_not_approved', 'closed']);
+    expect(keys.slice(-3)).toEqual(['proposal_not_approved', 'pending_close', 'closed']);
     expect(SettingsModel.scoutStatusFor(s, 'closed')).toBe('Your record is closed. Questions? Reply to the committee.');
     expect(SettingsModel.pagePhase('closed')).toBe('status');
     expect(SettingsModel.sectionLabel(s, 'closed')).toBe('Closed');
@@ -97,16 +97,16 @@ describe('Closing.reopenPlan', () => {
 
 describe('Closing row actions', () => {
   it('Close is offered on every Exceptions stage, Reopen on Closed, Keep open on the two reviewable stages', () => {
-    ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved'].forEach(k =>
+    ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'pending_close'].forEach(k =>
       expect(StageActions.forSection(k).find(a => a.key === 'close')).toMatchObject({ closing: 'close', dateLabel: 'Date closed' }));
     expect(StageActions.forSection('closed').map(a => a.key)).toEqual(['reopen', 'followup']);
     expect(StageActions.forSection('proposal_not_approved').find(a => a.key === 'keep_open')).toMatchObject({ closing: 'keep', ifSuggest: true });
-    expect(StageActions.forSection('beyond_age').map(a => a.key)).toEqual(['close', 'flag_close', 'unflag_close', 'followup']);
+    expect(StageActions.forSection('beyond_age').map(a => a.key)).toEqual(['close', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
     expect(StageActions.forSection('eagle_earned').some(a => a.closing)).toBe(false);
-    expect(StageActions.forSection('proposal_received').filter(a => a.closing).map(a => a.key)).toEqual(['flag_close', 'unflag_close']);   // hand-set Close? (2026-11-27)
+    expect(StageActions.forSection('proposal_received').filter(a => a.closing).map(a => a.key)).toEqual(['flag_close', 'pend_close', 'unflag_close']);   // hand-set Close? (2026-11-27)
   });
   it('none of them sends an email', () => {
-    ['close', 'keep_open', 'reopen'].forEach(k => {
+    ['close', 'keep_open', 'reopen', 'pend_close', 'unpend_close'].forEach(k => {
       const a = StageActions.get(k);
       expect(a.template).toBeUndefined();
       expect(a.booking).toBeUndefined();
@@ -125,7 +125,7 @@ describe('Dashboard: Closed stays out of the Exceptions tab count', () => {
   ];
   const t = Board.build(recs, sections, '2026-11-10').find(x => x.key === 'exceptions');
   it('has Closed as the last group, counted separately', () => {
-    expect(t.groups.map(g => g.key)).toEqual(['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'closed']);
+    expect(t.groups.map(g => g.key)).toEqual(['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'pending_close', 'closed']);
     expect(t.count).toBe(1);
     expect(t.closedCount).toBe(2);
     expect(t.closedGroup).toBe('closed');
@@ -306,5 +306,73 @@ describe('Close? set by hand (2026-11-27)', () => {
     expect(Closing.flagLine('11/27', 'JW', 'family says no')).toBe('11/27 [JW] Marked Close?: family says no');
     expect(Closing.unflagLine('11/30', 'JW', 'family says no', 'he is back on track')).toBe('11/30 [JW] Cleared Close? (was: family says no): he is back on track');
     expect(Closing.unflagLine('11/30', '', '', '')).toBe('11/30 [committee] Cleared Close?');
+  });
+});
+
+describe('Pending Close (2026-12-21)', () => {
+  const flag = { why: 'family says he is moving away', date: '2026-11-27', by: 'PQ' };
+  it('is a side section between Proposal Not Approved and Closed, status only, neutral Scout text', () => {
+    const s = SettingsModel.parse([]);
+    expect(SettingsModel.sectionLabel(s, 'pending_close')).toBe('Pending Close');
+    expect(SettingsModel.scoutStatusFor(s, 'pending_close')).toBe('Under committee review');
+    expect(SettingsModel.pagePhase('pending_close')).toBe('status');
+    expect(EagleDone.placeFor('pending_close')).toBeNull();
+  });
+  it('cell round-trips; junk or empty is nothing', () => {
+    const cell = Closing.pendingCell({ r: ' told  the unit he will not finish ', d: '2026-12-21', by: 'JW', from: 'proposal_approved' });
+    expect(Closing.parsePending(cell)).toEqual({ why: 'told the unit he will not finish', date: '2026-12-21', by: 'JW', from: 'proposal_approved' });
+    expect(Closing.pendingCell({ r: '' })).toBe('');
+    expect(Closing.parsePending('')).toBeNull();
+    expect(Closing.parsePending('nope')).toBeNull();
+  });
+  it('pendPlan: from an open stage, with a reason (or the "Close?" reason it already has)', () => {
+    expect(Closing.pendPlan({ section: 'proposal_approved', note: 'Scoutmaster says he aged out', today: '2026-12-21', by: 'JW' }))
+      .toEqual({ errors: [], pending: { r: 'Scoutmaster says he aged out', d: '2026-12-21', by: 'JW', from: 'proposal_approved' } });
+    expect(Closing.pendPlan({ section: 'ebor_paused', note: '', today: '2026-12-21', by: 'JW', flag }).pending.r).toBe(flag.why);
+    expect(Closing.pendPlan({ section: 'proposal_approved', note: ' ', today: '2026-12-21', by: 'JW' }).errors).toHaveLength(1);
+    ['pending_close', 'closed', 'eagle_earned'].forEach(k =>
+      expect(Closing.pendPlan({ section: k, note: 'whatever reason', today: '2026-12-21' }).errors[0], k).toMatch(/open stage/));
+  });
+  it('unpendPlan: back where it came from, or a chosen stage; a reason is required', () => {
+    const pending = { why: 'x', from: 'proposal_approved' };
+    const keys = SettingsModel.parse([]).sections.map(x => x.key);
+    expect(Closing.unpendPlan({ pending, to: '', reason: 'he called, still working', sectionKeys: keys })).toEqual({ errors: [], to: 'proposal_approved' });
+    expect(Closing.unpendPlan({ pending, to: 'ebor_booked', reason: 'board is set', sectionKeys: keys }).to).toBe('ebor_booked');
+    expect(Closing.unpendPlan({ pending: null, to: '', reason: 'he called', sectionKeys: keys }).errors[0]).toMatch(/Pick the stage/);
+    expect(Closing.unpendPlan({ pending, to: 'closed', reason: 'he called', sectionKeys: keys }).errors[0]).toMatch(/open stage/);
+    expect(Closing.unpendPlan({ pending, to: '', reason: '', sectionKeys: keys }).errors[0]).toMatch(/why/);
+  });
+  it('closing from Pending Close remembers the stage before it, so Reopen goes back there', () => {
+    const p = Closing.closePlan({ section: 'pending_close', from: 'proposal_approved', reason: 'Withdrew', date: '2026-12-21', today: '2026-12-21', by: 'JW' });
+    expect(p.errors).toEqual([]);
+    expect(p.closed.from).toBe('proposal_approved');
+    expect(Closing.reopenPlan({ closed: Closing.parseClosed(Closing.closedCell(p.closed)), to: '', reason: 'he is back' }).to).toBe('proposal_approved');
+  });
+  it('log lines', () => {
+    expect(Closing.pendLine('12/21', 'JW', 'Proposal Approved', 'told  the unit')).toBe('12/21 [JW] Moved to Pending Close (from Proposal Approved): told the unit');
+    expect(Closing.unpendLine('12/22', '', 'Proposal Approved', 'he called')).toBe('12/22 [committee] Not closing after all, back to Proposal Approved: he called');
+  });
+  it('migratePlan: only open rows marked "Close?" move in, keeping reason, date, initials and where they were', () => {
+    const plan = Closing.migratePlan([
+      { recordId: 'R1', section: 'proposal_approved', flag },
+      { recordId: 'R2', section: 'closed', flag },
+      { recordId: 'R3', section: 'eagle_earned', flag },
+      { recordId: 'R4', section: 'review_booked', flag: null }
+    ]);
+    expect(plan.map(x => x.recordId)).toEqual(['R1']);
+    expect(Closing.parsePending(plan[0].cell)).toEqual({ why: flag.why, date: '2026-11-27', by: 'PQ', from: 'proposal_approved' });
+  });
+  it('actions: Move to Pending Close on open stages; Not closing after all and Close record on Pending Close', () => {
+    expect(StageActions.forSection('pending_close').map(a => a.key)).toEqual(['close', 'unpend_close', 'followup']);
+    expect(StageActions.forSection('ebor_booked').some(a => a.key === 'pend_close')).toBe(true);
+    ['pending_close', 'closed', 'eagle_earned'].forEach(k => expect(StageActions.forSection(k).some(a => a.key === 'pend_close'), k).toBe(false));
+  });
+  it('dashboard: the row sits in the Exceptions tab with its reason; no Close? suggestion there', () => {
+    const sections = SettingsModel.parse([]).sections;
+    const t = Board.build([{ recordId: 'R1', section: 'pending_close', scout_name: 'Scout_1', unit: 'T999', birth: '2008-01-01', closeWhy: 'Age 18 or older',
+      pendingClose: { why: 'aged out', date: '2026-12-21', by: 'JW', from: 'proposal_approved' } }], sections, '2026-12-21').find(x => x.key === 'exceptions');
+    const row = t.groups.find(g => g.key === 'pending_close').rows[0];
+    expect(row.pendingClose).toEqual({ why: 'aged out', date: '2026-12-21', by: 'JW', from: 'Proposal Approved' });
+    expect(row.closeWhy).toBe('');
   });
 });
