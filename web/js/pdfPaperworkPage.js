@@ -43,6 +43,11 @@ export function initPaperwork(deps) {
   const { api, $, el, session, meLine, meText, needSignIn, isSignedOut, readBase64, sizeText } = deps;
   // /sign (remote signing, Jim W., 2026-11-12): one signer on their own device, their own boxes only, on the Partial copies.
   const signer = deps.mode === 'signer';
+  // Replacement copy (Jim W., 2026-12-20; ?replace=1, Dev page for now): the signed application already went to Council but
+  // is hard to read. Eagle Earned Scouts Council hasn't acknowledged; only the original Verified Application is signed; the
+  // row does not move; the email is a replacement (Cc the committee group only).
+  const replace = deps.mode === 'replace';
+  const R = replace ? { replace: true } : {};
   /** @type {any} the Scout's signatures outside the room (committee page) */
   let sigStatus = null;
   /** @type {Record<string, string>} name (lower case) -> email, for "Send for signatures" */
@@ -516,7 +521,8 @@ export function initPaperwork(deps) {
   async function loadVerified(fileId, name, seq) {
     $('appNote').className = 'hint';
     $('appNote').textContent = `Opening ${name}…`;
-    const r = await api('fetchScoutFile', { session, recordId: sc.recordId, fileId });
+    const pick = (sc.pdfs || []).find((/** @type {any} */ x) => x.id === fileId);
+    const r = await api('fetchScoutFile', { session, recordId: sc.recordId, fileId, ...(pick && pick.place === 'Archive' ? { inArchive: true } : {}) });
     if (seq !== loadSeq) return;
     docs.application.verifiedId = fileId;
     await openApplication(toBytes(r.data), r.name || name, seq);
@@ -562,7 +568,8 @@ export function initPaperwork(deps) {
       district.length || unit.length ? el('div', { className: 'muted' }, 'Board (suggestions for the signers\' names): ' + [
         district.length ? 'district / council: ' + district.join(', ') : '', unit.length ? 'unit: ' + unit.join(', ') : ''].filter(Boolean).join(' · ')) : '',
       sc.demo ? el('div', { className: 'hint', textContent: 'Demo with a fictional Scout: nothing is sent to Council and no Scout record changes. Save files the signed PDF in the demo folder and drafts a [DEMO] email To you only.' }) : '',
-      signed ? el('div', { className: 'warnbox', textContent: 'A signed application is already in the folder: saving again moves the earlier version to Archive.' }) : '');
+      signed ? el('div', { className: 'warnbox', textContent: 'A signed application is already in the folder: saving again moves the earlier version to Archive.' }) : '',
+      replace && sc.earlierSigned ? el('div', { className: 'hint', textContent: `The copy sent earlier (${sc.earlierSigned.name}) moves to Archive as ${sc.earlierSigned.replacedName} when the replacement is filed.` }) : '');
     const probs = sc.problems || [];
     $('problems').hidden = !probs.length;
     $('problems').replaceChildren(...probs.map((/** @type {string} */ t) => el('div', { textContent: t })));
@@ -570,7 +577,7 @@ export function initPaperwork(deps) {
   function fillVerifiedChoices() {
     const sel = $('fVerified');
     sel.replaceChildren(el('option', { value: '', textContent: sc.pdfs.length ? '— choose the Verified Application —' : '— no PDFs in the folder —' }),
-      ...sc.pdfs.map((/** @type {any} */ f) => el('option', { value: f.id, textContent: `${f.verified ? '★ ' : ''}${f.name} (${f.date}, ${sizeText(f.bytes)})` })));
+      ...sc.pdfs.map((/** @type {any} */ f) => el('option', { value: f.id, textContent: `${f.verified ? '★ ' : ''}${f.name}${f.place === 'Archive' ? ' [Archive]' : ''} (${f.date}, ${sizeText(f.bytes)})` })));
     sel.value = sc.verifiedId || '';
   }
 
@@ -590,7 +597,7 @@ export function initPaperwork(deps) {
     say('Loading…', 'muted');
     try {
       if (signer) { await loadSignerScout(seq, recordId); return; }
-      sc = await api('eborPaperworkScout', { session, recordId, ...(boardYmd ? { boardYmd } : {}) });
+      sc = await api('eborPaperworkScout', { session, recordId, ...R, ...(boardYmd ? { boardYmd } : {}) });
       if (seq !== loadSeq) return;
       /** @param {any} s @returns {Slot} */
       const slotOf = s => ({ key: s.key, label: s.label, rep: !!s.rep, name: '', dataUrl: '', aspect: 0, ink: null, px: 0, typed: null });
@@ -600,13 +607,14 @@ export function initPaperwork(deps) {
       renderSlots(docs.application);
       dirty = false;
       say('', 'muted');
-      if (!sc.demo) api('eborSignatureStatus', { session, recordId: sc.recordId }).then(st => { if (seq === loadSeq) renderSignatures(st); }).catch(() => { /* panel only */ });
+      if (!sc.demo) api('eborSignatureStatus', { session, recordId: sc.recordId, ...R }).then(st => { if (seq === loadSeq) renderSignatures(st); }).catch(() => { /* panel only */ });
       if (sc.verifiedId) {
         const f = sc.pdfs.find((/** @type {any} */ x) => x.id === sc.verifiedId);
         await loadVerified(sc.verifiedId, f ? f.name : 'Verified Application', seq);
       } else {
         $('appNote').className = 'hint err';
-        $('appNote').textContent = 'No file with "verified" in its name in the Scout\'s folder. Choose it from the list, or from this computer.';
+        $('appNote').textContent = replace ? 'No Verified Application in the Scout\'s folder or its Archive: see the note above.'
+          : 'No file with "verified" in its name in the Scout\'s folder. Choose it from the list, or from this computer.';
       }
     } catch (e) { fail(e); }
   }
@@ -627,6 +635,9 @@ export function initPaperwork(deps) {
       await openApplication(new Uint8Array(await f.arrayBuffer()), f.name, loadSeq);
     } catch (e) { fail(e); }
   });
+
+  /** The replacement's "Why" (optional; goes into the email and the log). */
+  const whyText = () => (replace && $('fWhy') ? String($('fWhy').value || '').trim().slice(0, 300) : '');
 
   // ---- save ----
   /** @returns {string} the first problem, or '' */
@@ -681,13 +692,15 @@ export function initPaperwork(deps) {
     if (p) { say(p, 'err'); alert(p); return; }
     if (!docs.application.marks.some(m => m.kind === 'text') && !confirm('The date is not on Requirement 7 (the date boxes were removed). Save anyway?')) return;
     if (sc.alreadySigned.application && !confirm('Signed paperwork is already in the Scout\'s folder. Replace it? (The earlier files go to Archive.)')) return;
+    if (replace && !confirm(`File this as the replacement copy for ${sc.name} and draft the replacement email to Eagle Services (Cc the committee group)?` +
+      (sc.earlierSigned ? `\n\nThe copy sent earlier moves to Archive as ${sc.earlierSigned.replacedName}.` : '') + '\n\nThe Scout stays at Eagle Earned.')) return;
     const btn = $('saveBtn');
     btn.disabled = true;
     try {
       say('Checking the signers…', 'muted');
       /** @param {DocState} d */
       const signers = d => d.slots.map(s => ({ name: s.name, rep: s.rep, signed: !!s.dataUrl && slotPlaced(d, s) }));
-      const st = await api('eborPaperworkStart', { session, recordId: sc.recordId, boardYmd: sc.boardYmd,
+      const st = await api('eborPaperworkStart', { session, recordId: sc.recordId, boardYmd: sc.boardYmd, ...R, why: whyText(),
         application: signers(docs.application), verifiedId: docs.application.verifiedId || '' });
       say('Flattening the signed pages…', 'muted');
       const fApp = await pdfFileFor(docs.application);
@@ -732,14 +745,14 @@ export function initPaperwork(deps) {
     if (sigStatus && sigStatus.requestId && !confirm('Partly signed paperwork is already in progress for this Scout. Start over with these copies? (Its pending requests are cancelled.)')) return;
     if (!sigStatus || !sigStatus.requestId) {
       const d = docs.application, signedN = d.slots.filter(s => s.dataUrl && slotPlaced(d, s)).length;
-      if (!confirm(signedN ? `Save the application with ${signedN} of ${d.slots.length} signatures, then ask the other signer${d.slots.length - signedN > 1 ? 's' : ''} to sign by email?`
+      if (!confirm(signedN ? `Save the application with ${signedN} of ${d.slots.length} signatures, then ask the other signer${d.slots.length - signedN > 1 ? 's' : ''} to sign (a link by email, or the copy emailed to them and uploaded here)?`
         : `Nobody has signed yet. Save the application UNSIGNED, then ask the signers to sign by email?`)) return;
     }
     partialBtn.disabled = true;
     try {
       /** @param {DocState} d */
       const signers = d => d.slots.map(s => ({ name: s.name, rep: s.rep, signed: !!s.dataUrl && slotPlaced(d, s) }));
-      const st = await api('eborPaperworkStart', { session, recordId: sc.recordId, boardYmd: sc.boardYmd, partial: true,
+      const st = await api('eborPaperworkStart', { session, recordId: sc.recordId, boardYmd: sc.boardYmd, partial: true, ...R, why: whyText(),
         application: signers(docs.application), verifiedId: docs.application.verifiedId || '' });
       say('Flattening the pages…', 'muted');
       const fApp = await pdfFileFor(docs.application);
@@ -778,7 +791,7 @@ export function initPaperwork(deps) {
   };
   /** @param {boolean} [confirmed] @returns {Promise<any>} */
   async function finishPartial(confirmed) {
-    const r = await api('eborPaperworkFinishPartial', { session, recordId: sc.recordId, confirm: !!confirmed });
+    const r = await api('eborPaperworkFinishPartial', { session, recordId: sc.recordId, confirm: !!confirmed, ...R });
     if (r.needsConfirm) return confirm(r.warnings.join('\n') + '\n\nFinish anyway?') ? finishPartial(true) : null;
     dirty = false;
     try { localStorage.removeItem('ccacHome'); } catch { /* ignore */ }
@@ -836,20 +849,97 @@ export function initPaperwork(deps) {
       const signers = lines.filter(l => l.name.value.trim() || l.email.value.trim() || l.checks.some(c => c.box.checked))
         .map(l => ({ name: l.name.value, email: l.email.value, rep: l.rep.checked, slots: l.checks.filter(c => c.box.checked).map(c => c.key) }));
       if (!signers.length) { sigSay('Fill in a signer first.', 'err'); return null; }
-      return api('eborSignatureRequest', { session, recordId: sc.recordId, signers });
+      return api('eborSignatureRequest', { session, recordId: sc.recordId, signers, ...R });
     }, true);
     const more = el('button', { type: 'button', textContent: '+ Another signer' });
     more.onclick = () => addLine();
+    const outside = outsideSection(st);
     box.replaceChildren(
-      el('h3', { textContent: 'Signatures outside the room' }),
+      el('h3', { textContent: st.replace ? 'Replacement copy: signatures outside the room' : 'Signatures outside the room' }),
       el('p', { className: 'hint', textContent: (st.summary || 'Nobody has signed yet.') + '. Saving on this page again (Save / Save partial) starts over.' }),
       shown.length ? table : '',
       free.length ? el('div', {}, el('h4', { textContent: 'Ask for signatures' }),
         el('p', { className: 'hint', textContent: 'Each signer gets an email, to them only, with a link to sign in their own browser (nothing to print). Pick the box(es) each one signs. Any address can be typed: a last-minute board member, or a corrected address.' }),
         linesBox, el('div', { className: 'ep-actions' }, more, ' ', send))
         : el('p', { className: 'hint', textContent: st.complete ? 'Every box is signed.' : 'Every empty box has been asked of someone.' }),
+      outside,
       el('div', { className: 'ep-actions' }, sigBtn(st.complete ? 'Finish: file the signed paperwork…' : 'Finish (once every box is signed)', () => finishPartial(), st.complete, !st.complete),
         ' ', el('span', { id: 'sigPanelMsg', role: 'status', className: 'muted' })));
+  }
+
+  /**
+   * A box signed outside the app (2026-12-20): the member downloads the partly signed copy, emails it from their own
+   * account, the signer signs it in their own PDF app and emails it back; the member uploads it here. The page checks the
+   * page count against the partly signed copy and shows it before saving. Uncommon: the email link (above) is the usual way.
+   * @param {any} st @returns {any}
+   */
+  function outsideSection(st) {
+    const open = st.slots.filter((/** @type {any} */ s) => !s.signedBy);
+    const file = st.files && st.files.application;
+    if (!open.length || !file) return '';
+    const dl = el('button', { type: 'button', textContent: 'Download the partly signed copy' });
+    dl.onclick = async () => {
+      dl.disabled = true;
+      try {
+        const r = await api('fetchScoutFile', { session, recordId: sc.recordId, fileId: file.id });
+        const url = URL.createObjectURL(new Blob([toBytes(r.data)], { type: 'application/pdf' }));
+        const a = el('a', { href: url, download: r.name || file.name });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        sigSay('Downloaded ' + (r.name || file.name) + '. Email it to the signer; ask them to sign it in a PDF app (not printed and scanned) and email it back.', 'ok');
+      } catch (e) { if (isSignedOut(e)) fail(e); else sigSay(e && e.message ? e.message : String(e), 'err'); }
+      finally { dl.disabled = false; }
+    };
+    const slot = el('select', {}, ...open.map((/** @type {any} */ s) => el('option', { value: s.key, textContent: s.label })));
+    const name = el('input', { type: 'text', placeholder: 'Name of the person who signed', autocomplete: 'off' });
+    name.setAttribute('list', 'boardNames');
+    const rep = el('input', { type: 'checkbox' });
+    const pick = el('input', { type: 'file', accept: '.pdf,application/pdf' });
+    const go = el('button', { type: 'button', className: 'primary', textContent: 'Check and save the signed copy…' });
+    go.onclick = async () => {
+      const f = pick.files && pick.files[0];
+      if (name.value.trim().length < 2) { sigSay('Type the name of the person who signed.', 'err'); return; }
+      if (!f) { sigSay('Choose the signed PDF they emailed back (save it from the email to Downloads first).', 'err'); return; }
+      if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { sigSay('The signed copy must be a PDF.', 'err'); return; }
+      if (f.size > maxMB() * 1048576) { sigSay(`${f.name} is ${sizeText(f.size)}; the limit is ${maxMB()} MB.`, 'err'); return; }
+      go.disabled = true;
+      try {
+        sigSay('Checking the file…', 'muted');
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const { pdfjsLib } = await ensurePdfLibs();
+        const base = await api('fetchScoutFile', { session, recordId: sc.recordId, fileId: file.id });
+        const [mine, theirs] = await Promise.all([inspectPdfWithPdfJs(pdfjsLib, bytes), inspectPdfWithPdfJs(pdfjsLib, toBytes(base.data))]);
+        const n = mine.pdfjsDoc.numPages, want = theirs.pdfjsDoc.numPages;
+        if (n !== want) throw new Error(`${f.name} has ${n} page${n === 1 ? '' : 's'}; the partly signed copy has ${want}. Is it the right file?`);
+        // Show it before it is saved (the whole page, where the application is shown).
+        await openPdf(docs.application, bytes);
+        $('appNote').className = 'hint';
+        $('appNote').textContent = `Showing ${f.name}, the copy signed outside the app. Check the signature is on the right line and the page is clean.`;
+        $('panelApplication').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const label = /** @type {any} */ (slot).selectedOptions[0].textContent;
+        if (!confirm(`Save ${f.name} as signed by ${name.value.trim()} (${label})?\n\nOnly if it was signed electronically on the copy you sent: a printed and rescanned copy is what we are replacing.`)) { sigSay('Not saved.', 'muted'); return; }
+        sigSay('Uploading…', 'muted');
+        const t = await api('eborOutsideStart', { session, recordId: sc.recordId, slot: slot.value, name: name.value, rep: rep.checked, ...R });
+        await api('eborPaperworkUpload', { uploadToken: t.uploadToken, kind: 'application', name: f.name, data: await readBase64(f) });
+        sigSay('Saving…', 'muted');
+        const r = await api('eborOutsideFinish', { session, uploadToken: t.uploadToken });
+        dirty = false;
+        if (r.outboxId) {
+          try { sessionStorage.setItem('ccacReviewDone', r.message); } catch { /* ignore */ }
+          location.href = '/committee/outbox?id=' + encodeURIComponent(r.outboxId);
+          return;
+        }
+        if (r.status) { renderSignatures(r.status); sigSay(r.message, 'ok'); } else say(r.message, 'ok');
+      } catch (e) { if (isSignedOut(e)) fail(e); else sigSay(e && e.message ? e.message : String(e), 'err'); }
+      finally { go.disabled = false; }
+    };
+    return el('div', {}, el('h4', { textContent: 'Signed outside the app (emailed copy)' }),
+      el('p', { className: 'hint', textContent: 'Only if the signer can\'t use the email link: download the partly signed copy, email it from your own account, ' +
+        'ask them to sign it in a PDF app (not print and scan) and email it back. Save their PDF to your Downloads, then upload it here.' }),
+      el('div', { className: 'ep-actions' }, dl),
+      el('div', { className: 'ep-slot' }, el('div', { className: 'file-row' }, slot, name),
+        el('label', { className: 'choice' }, rep, ' ' + (data.repLabel || 'District Advancement Committee / Council representative')),
+        el('div', { className: 'file-row' }, pick), el('div', { className: 'ep-actions' }, go)));
   }
 
   // ---- signing outside the room: the signer's page (/sign) ----
@@ -868,6 +958,7 @@ export function initPaperwork(deps) {
     $('boardNames').replaceChildren(el('option', { value: sc.name }));
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sc.boardYmd || '');
     box.replaceChildren(el('div', {}, el('b', { textContent: sc.scout }), ` · ${sc.unit}` + (m ? ` · Board of Review ${+m[2]}/${+m[3]}/${m[1]}` : '')),
+      sc.replace ? el('div', { className: 'hint', textContent: 'A clean replacement copy: the copy sent to Council earlier came out hard to read. Please sign again here.' }) : '',
       sc.signedBy.length ? el('div', { className: 'muted', textContent: 'Already signed: ' + sc.signedBy.map((/** @type {any} */ x) => `${x.name} (${x.label})`).join('; ') }) : '');
     renderSlots(docs.application);
     dirty = false;
@@ -957,11 +1048,18 @@ export function initPaperwork(deps) {
 
   async function start() {
     if (signer) { await startSigner(); return; }
-    data = await api('eborPaperworkChoices', { session });
+    data = await api('eborPaperworkChoices', { session, ...R });
     meLine.textContent = meText(data.me, data.testMode);
+    if (replace) {
+      for (const x of document.querySelectorAll('[data-page-mode="normal"]')) /** @type {HTMLElement} */ (x).hidden = true;
+      for (const x of document.querySelectorAll('[data-page-mode="replace"]')) /** @type {HTMLElement} */ (x).hidden = false;
+      $('saveBtn').textContent = 'Save and draft the replacement email…';
+      $('saveBtn').title = 'Files the replacement copy and opens the replacement email to Eagle Services in the Outbox';
+    }
     /** @param {string} ymd */
     const nice = ymd => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''); return m ? `${+m[2]}/${+m[3]}/${m[1]}` : ''; };
-    $('fScout').replaceChildren(el('option', { value: '', textContent: data.scouts.length ? '— Pick a Scout —' : '— No Scouts at EBoR Booked or Paused —' }),
+    $('fScout').replaceChildren(el('option', { value: '', textContent: data.scouts.length ? '— Pick a Scout —'
+      : replace ? '— No Eagle Earned Scouts waiting on Council —' : '— No Scouts at EBoR Booked or Paused —' }),
       ...data.scouts.map((/** @type {any} */ s) => el('option', { value: s.recordId, textContent: s.label || `${s.name} (${s.unit}) · ${s.stage}${s.boardYmd ? ' · board ' + nice(s.boardYmd) + (s.boardTime ? ' ' + s.boardTime : '') : ' · no board on the schedule'}` })));
     const want = new URLSearchParams(location.search).get('r');
     $('fScout').value = (want && data.scouts.some((/** @type {any} */ s) => s.recordId === want)) ? want : (data.selected || '');

@@ -15,14 +15,20 @@
   <main class="wide">
     <header class="brand" data-site-header data-committee></header><script src="/js/header.js"></script>
     <div class="topbar">
-      <h1>EBoR paperwork <span class="tag reps" title="Experimental">experimental</span></h1>
+      <h1><span id="pageTitle">EBoR paperwork</span> <span class="tag reps" title="Experimental">experimental</span></h1>
       <nav id="cnav"></nav>
     </div>
     <p class="muted env-note" hidden></p>
     <p id="msg" class="muted">Loading…</p>
 
     <div id="app" hidden>
-      <p class="hint">At the Board of Review, on one device: sign the <b>Verified Eagle Application</b> (Requirement 7). (The Advancement Report is no longer used: Council dropped it.)
+      <p class="hint" data-page-mode="replace" hidden><b>Replacement copy.</b> For a Scout at Eagle Earned whose signed application went to Council
+        but is hard to read (for example printed, signed on paper and rescanned), and Council has not yet acknowledged it. Re-sign the
+        <b>original Verified Application</b> (from the Scout's folder or its Archive; never a scan of a signed copy). Both signers can sign here
+        and <i>Save</i>; or one signs, <i>Save partial</i>, and the other signs from an email link (or signs the emailed copy in their own PDF app
+        and you upload it). When every box is signed the replacement is filed, the earlier copy goes to Archive, and the replacement email to
+        Eagle Services (Cc the committee group) waits in the Outbox. The Scout stays at Eagle Earned.</p>
+      <p class="hint" data-page-mode="normal">At the Board of Review, on one device: sign the <b>Verified Eagle Application</b> (Requirement 7). (The Advancement Report is no longer used: Council dropped it.)
         Each signer types their name and signs (typed or drawn). Nothing leaves this browser until <b>Save</b>, which files the signed PDF
         in the Scout's folder and drafts the email to Council in the Outbox. It also moves the Scout's row to Eagle Earned (Eagles to Date +1). Send the congratulations from the dashboard afterwards
         (<i>Send congratulations…</i> on the Eagles tab, from your phone with the photos, or later).
@@ -33,6 +39,10 @@
       <a href="#" id="demoReset" class="muted" hidden title="Move the demo's signed files to its Archive so the demo starts again">Reset demo</a>
       <div id="scoutBox" class="ep-board" hidden></div>
       <div id="problems" class="warnbox" hidden></div>
+      <div data-page-mode="replace" hidden>
+        <label for="fWhy">Why a replacement? (optional; goes into the email and the Scout's log)</label>
+        <input type="text" id="fWhy" maxlength="300" placeholder="e.g. Eagle Services said the scan is unreadable" autocomplete="off">
+      </div>
 
       <div class="ws-ink-row" id="inkRow" role="radiogroup" aria-label="Ink colour for signatures and the date"></div>
       <datalist id="boardNames"></datalist>
@@ -43,7 +53,7 @@
           <div class="file-row">
             <label for="fVerified" style="margin:0">Verified Application</label>
             <select id="fVerified"></select>
-            <label class="obbtn" style="cursor:pointer">Choose from computer… <input type="file" id="fVerifiedLocal" accept=".pdf,application/pdf" hidden></label>
+            <label class="obbtn" style="cursor:pointer" data-page-mode="normal">Choose from computer… <input type="file" id="fVerifiedLocal" accept=".pdf,application/pdf" hidden></label>
           </div>
           <p class="hint" id="appNote"></p>
           <div class="ws-canvas-wrap" id="hostApplication"></div>
@@ -88,7 +98,10 @@
     import { readBase64, sizeText } from '/js/files.js';
     import { initPaperwork } from '/js/pdfPaperworkPage.js';
     const meLine = renderNav($('cnav'), 'dev');
-    initPaperwork({ api, $, el, session, meLine, meText, needSignIn, isSignedOut, readBase64, sizeText });
+    // ?replace=1: a replacement copy of an application already sent to Council (Dev page for now, 2026-12-20).
+    const replace = new URLSearchParams(location.search).get('replace') === '1';
+    if (replace) { $('pageTitle').textContent = 'Re-sign and resend application'; document.title = 'Re-sign and resend application · Coyote Creek Eagle'; }
+    initPaperwork({ api, $, el, session, meLine, meText, needSignIn, isSignedOut, readBase64, sizeText, mode: replace ? 'replace' : '' });
   </script>
 </body>
 </html>
