@@ -209,7 +209,45 @@ var Signatures = (function () {
     return 'MISSING ' + miss.length + ' of ' + total + ' signature' + (total > 1 ? 's' : '') + ': ' + miss.map(slotLabel).join('; ') + '.';
   }
 
-  return { missingText: missingText, TAB: TAB, HEADERS: HEADERS, STATUS: STATUS, DOCS: DOCS, DOC_LABEL: DOC_LABEL, slotKeys: slotKeys, slotLabel: slotLabel,
+  // ---------- replacement series and signatures received outside the app (Jim W., 2026-12-20) ----------
+
+  /** A replacement copy's series (re-signing an application Council already has) has Request IDs starting RR-. */
+  var REPLACE_PREFIX = 'RR';
+  function isReplacement(requestId) { return /^RR-/i.test(str(requestId)); }
+
+  /** The "Why" a replacement was started (kept in the Note of its first rows as "why: ..."). rows: series rows. */
+  function whyOf(rows) {
+    for (var i = 0; i < (rows || []).length; i++) {
+      var m = /(?:^|;\s*)why:\s*(.+)$/i.exec(str(rows[i].note));
+      if (m) return str(m[1]);
+    }
+    return '';
+  }
+
+  /**
+   * A box signed outside the app (the copy emailed to a signer, signed in their own PDF app, emailed back and uploaded
+   * by a committee member). st: state(series). -> {errors, clean: {slot, name, rep}}
+   */
+  function checkOutside(slot, name, rep, st) {
+    var errors = [], key = str(slot), nm = str(name).replace(/\s+/g, ' ').slice(0, 80);
+    if (!st || !st.requestId) errors.push('Save partial first: there is no paperwork in progress for this Scout.');
+    else if (slotKeys().indexOf(key) < 0) errors.push('Pick the box they signed.');
+    else if (st.signed && st.signed[key]) errors.push(slotLabel(key) + ' is already signed by ' + st.signed[key].name + '.');
+    if (nm.length < 2) errors.push('Type the name of the person who signed.');
+    else if (st && st.signed && Object.keys(st.signed).some(function (k) { return st.signed[k].name.toLowerCase() === nm.toLowerCase(); }))
+      errors.push(nm + ' already signed another box.');
+    return { errors: errors, clean: { slot: key, name: nm, rep: !!rep } };
+  }
+
+  /** Pending rows to close once `slot` is signed outside the app: those asking only for boxes now all signed. */
+  function closedByOutside(pending, signedKeys) {
+    var done = {};
+    (signedKeys || []).forEach(function (k) { done[k] = true; });
+    return (pending || []).filter(function (r) { return r.slots.length && r.slots.every(function (k) { return done[k]; }); });
+  }
+
+  return { missingText: missingText, REPLACE_PREFIX: REPLACE_PREFIX, isReplacement: isReplacement, whyOf: whyOf,
+    checkOutside: checkOutside, closedByOutside: closedByOutside, TAB: TAB, HEADERS: HEADERS, STATUS: STATUS, DOCS: DOCS, DOC_LABEL: DOC_LABEL, slotKeys: slotKeys, slotLabel: slotLabel,
     parseSlots: parseSlots, slotsText: slotsText, list: list, isOpen: isOpen, openFor: openFor, series: series, state: state,
     roomSigners: roomSigners, checkRequest: checkRequest, newRows: newRows, baseChanged: baseChanged, partialNames: partialNames,
     slotsOf: slotsOf, summary: summary, waiting: waiting };

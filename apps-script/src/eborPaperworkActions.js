@@ -10,6 +10,8 @@
  *   eborPaperworkUpload   {uploadToken, kind: application, name, data (base64)} -> {stored}
  *   eborPaperworkFinish   {session, uploadToken}   -> {message, outboxId}
  *   eborPaperworkDemoReset {session}               -> {message}   Demo Scout (recordId 'DEMO', eborDemoActions.js): signed files to Archive
+ * Replacement mode (resendActions.js, 2026-12-20): Choices / Scout / Start take `replace: true` (Start also `why`); the
+ * Scouts are Eagle Earned rows Council has not acknowledged, and Finish files a replacement (the row does not move).
  *
  * Finish: the signed PDF goes to the Scout's folder as <Name>-<Unit>_EagleApplication-Signed.pdf (the name Eagle earned
  * uses; the Advancement Report was dropped 2026-11-17); the Verified Application and earlier versions move to
@@ -29,6 +31,13 @@ function actionEborPaperworkChoices_(req) {
   var c = committeeMe_(req.session);
   var s = getSettings_();
   var today = todayYmd_();
+  if (req.replace) {
+    var rc = replaceChoices_(s, today);
+    return { me: { name: String(c.me.name || ''), initials: String(c.me.initials || ''), email: c.email }, today: today, replace: true,
+      scouts: rc.scouts, selected: '', slots: { application: EborPaperwork.signerSlots('application') }, repLabel: EborPaperwork.REP_LABEL,
+      committee: c.committee.filter(function (m) { return String(m.name || '').trim(); }).map(function (m) { return { name: String(m.name), initials: String(m.initials || '') }; }),
+      maxUploadMB: Number(s.maxUploadMB) || 20, testMode: s.testMode !== false };
+  }
   var recs = eborRecords_(), boards = {};
   try {
     var rows = readSchedule_().rows;
@@ -58,6 +67,7 @@ function paperworkFiles_(folder) {
 }
 
 function actionEborPaperworkScout_(req) {
+  if (req.replace) { committeeMe_(req.session); return replaceScout_(req); }
   if (EborPaperwork.isDemo(req.recordId)) return actionEborPaperworkDemoScout_(req);   // the fictional Scout: never a tracking row
   committeeMe_(req.session);
   var rec = Records.get(String(req.recordId || ''));
@@ -107,8 +117,9 @@ function eborPaperworkContext_(token) {
 function actionEborPaperworkStart_(req) {
   var c = committeeMe_(req.session);
   var demo = EborPaperwork.isDemo(req.recordId);
-  var rec = demo ? { recordId: EborPaperwork.DEMO.recordId } : Records.get(String(req.recordId || ''));
-  if (!demo && (!rec || EBOR_SECTIONS_.indexOf(rec.section) < 0)) throw userError_('That Scout is no longer at EBoR Booked or EBoR Paused. Reload the page.');
+  var replace = !!req.replace;
+  var rec = demo ? { recordId: EborPaperwork.DEMO.recordId } : replace ? replaceRecord_(req.recordId) : Records.get(String(req.recordId || ''));
+  if (!demo && !replace && (!rec || EBOR_SECTIONS_.indexOf(rec.section) < 0)) throw userError_('That Scout is no longer at EBoR Booked or EBoR Paused. Reload the page.');
   var boardYmd = String(req.boardYmd || '');
   if (!EborPaperwork.parts(boardYmd)) throw userError_('The EBoR date is missing. Pick it on the page.');
   var partial = !!req.partial;   // Save partial (remote signing): unsigned boxes allowed
@@ -117,7 +128,7 @@ function actionEborPaperworkStart_(req) {
   var token = Identity.makeToken(Utilities.getUuid);
   CacheService.getScriptCache().put('ep:' + token, JSON.stringify({ recordId: rec.recordId, boardYmd: boardYmd, email: c.email,
     sign: { application: app.clean }, verifiedId: String(req.verifiedId || ''), batchId: 'EP-' + Date.now().toString(36).toUpperCase(), uploads: [],
-    partial: partial }),
+    partial: partial, replace: replace, why: replace ? EborPaperwork.cleanWhy(req.why) : '' }),
     EBOR_PAPERWORK_TOKEN_SECONDS);
   return { uploadToken: token };
 }
@@ -166,12 +177,14 @@ function actionEborPaperworkFinish_(req) {
   var c = committeeMe_(req.session);
   var ctx = eborPaperworkContext_(req.uploadToken);
   var demo = EborPaperwork.isDemo(ctx.recordId);
-  var rec = demo ? null : Records.get(ctx.recordId);
-  if (!demo && (!rec || EBOR_SECTIONS_.indexOf(rec.section) < 0)) throw userError_('That Scout is no longer at EBoR Booked or EBoR Paused. Reload the page.');
+  if (ctx.partial || ctx.outside) throw userError_('This step was started as a partial save. Please start again.');
+  var rec = demo || ctx.replace ? null : Records.get(ctx.recordId);
+  if (!demo && !ctx.replace && (!rec || EBOR_SECTIONS_.indexOf(rec.section) < 0)) throw userError_('That Scout is no longer at EBoR Booked or EBoR Paused. Reload the page.');
   var up = {};
   ctx.uploads.forEach(function (u) { up[u.kind] = u; });
   if (!up.application) throw userError_('The signed application must arrive before filing. Please try again.');
   CacheService.getScriptCache().remove('ep:' + req.uploadToken);
+  if (ctx.replace) return replaceFinish_(c, ctx, up);                                   // replacement copy: the row does not move
   if (demo) return eborDemoFinish_(c, ctx, up);                                        // fictional Scout: no tracking row, no Council email
   var s = getSettings_();
   var scout = String(rec.fields.scout_name || '');

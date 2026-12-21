@@ -24,6 +24,7 @@ var TemplateSamples = (function () {
     members: 'Pat Example, Chris Sample', dayOfContact: 'Text Pat Example at 408-555-0100.',
     folderLink: 'https://drive.google.com/drive/folders/SAMPLE', logLink: 'https://docs.google.com/document/d/SAMPLE/edit',
     photosLine: 'Photos from your Board of Review are attached.', senderName: 'Pat Example',
+    reasonLine: 'Why: the scan of the signed copy came back faded.',
     description: 'Added the beneficiary letter, fixed the materials list and moved the project date to March.',
     signer: 'Jordan Test', boardDate: '11/17/2026', member: 'Pat Example',
     boxes: '- Eagle Application (Requirement 7): Board of review chair'

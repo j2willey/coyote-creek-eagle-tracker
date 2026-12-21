@@ -135,3 +135,9 @@ describe('Congratulations wait for the Council paperwork (2026-11-20)', () => {
     expect(O.congratsHold(O.COUNCIL_PAPERWORK, '')).toBe('');
   });
 });
+
+describe('Outbox: the replacement Council email never fills "Signed paperwork sent" (2026-12-20)', () => {
+  it('no On sent, not the 5.1.b template: nothing filled', () => {
+    expect(O.onSentPlan('', 'Council: Eagle paperwork (replacement)', { column: 'signed_sent', label: 'Signed paperwork sent' })).toBeNull();
+  });
+});

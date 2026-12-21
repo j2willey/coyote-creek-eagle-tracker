@@ -259,6 +259,14 @@ var TemplateCatalog = (function () {
       '{scout} ({unitName}) completed the Eagle Scout Board of Review on {date}. Attached is the signed Eagle Scout Rank Application.', '',
       'Please reply to confirm that you received it.', '',
       '{senderName}', 'Coyote Creek District Advancement Committee'] });
+  // Replacement copy (Jim W., 2026-12-20): the copy sent was hard to read (a print / sign / rescan); re-signed on the
+  // Verified Application from the EBoR paperwork page (replacement mode). Cc the committee group only, never the unit.
+  LIST.push({ key: 'Council: Eagle paperwork (replacement)', cls: 'B', vars: ['scout', 'unitName', 'date', 'reasonLine', 'senderName'],
+    subject: 'Replacement copy: {scout} signed Eagle Scout Rank Application', cc: 'group', mode: 'review', body: [
+      'Hello Eagle Services,', '',
+      'The signed Eagle Scout Rank Application we sent for {scout} ({unitName}), Board of Review on {date}, is hard to read. {reasonLine}', '',
+      'Attached is a clean replacement, signed electronically on the Verified Application. Please use it in place of the earlier copy, and reply to confirm that you received it.', '',
+      '{senderName}', 'Coyote Creek District Advancement Committee'] });
   // Remote EBoR signing (Jim W., 2026-11-12; vault ebor-remote-signing-design.md): To the signer only, never Cc the group
   // (sent as kind 'private'). The link is the signing page, not a credential: the signer signs in there with this address.
   LIST.push(t('Signature request', 'B', ['signer', 'scout', 'unit', 'boardDate', 'boxes', 'member', 'link', 'days'],
@@ -354,6 +362,7 @@ var TemplateCatalog = (function () {
     'Eagle not awarded': ['4.2.b', 'EBoR Booked / EBoR Paused', 'Eagle Not Awarded', 'Row action "Eagle not awarded" (with reasons)', SF],
     'New Eagle Scout': ['5.1.a', 'EBoR Booked', 'Eagle Earned', 'Row action "Eagle earned" (photos attached)', 'Scout; Cc parent/guardian, ' + UC + ', the board, others to invite'],
     'Council: Eagle paperwork': ['5.1.b', 'EBoR Booked / Eagle Earned', 'Eagle Earned', '"Eagle earned" or "Send signed paperwork to Council" (scans attached); fills the sent date', 'Council Eagle Services (Settings → councilEaglesEmail); Cc ' + UC],
+    'Council: Eagle paperwork (replacement)': ['5.1.c', 'Eagle Earned', 'Eagle Earned', 'EBoR paperwork page, replacement mode (Dev): the earlier signed copy was hard to read; drafted when every box is re-signed; the row does not move', 'Council Eagle Services (Settings → councilEaglesEmail); Cc the committee group'],
     'Booked: Follow-Up / Consult': ['6.2.d', 'any stage but Eagle Earned', '(same)', 'Committee page: Follow-Up / Consult created and booked (row action "Schedule a follow-up / consult…" or New session); the tracking row does not move', SF],
     'Moved: Follow-Up / Consult': ['6.2.e', 'any stage but Eagle Earned', '(same)', 'Booked Follow-Up / Consult moved (committee page or the schedule sheet)', SF],
     'Cancelled: Follow-Up / Consult': ['6.2.f', 'any stage but Eagle Earned', '(same)', 'Follow-Up / Consult cancelled (the schedule row is removed: a follow-up is never open for booking)', SF],

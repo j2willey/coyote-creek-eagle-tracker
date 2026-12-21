@@ -105,3 +105,25 @@ describe('Signatures (remote EBoR signing ledger; one document since 2026-11-17)
     expect(S.layoutText).toBeUndefined();
   });
 });
+
+describe('Signatures: replacement series and boxes signed outside the app (2026-12-20)', () => {
+  it('knows a replacement series by its Request ID and keeps its Why', () => {
+    expect(S.isReplacement('RR-ABC-1234')).toBe(true);
+    expect(S.isReplacement('SR-ABC-1234')).toBe(false);
+    expect(S.whyOf([{ note: '' }, { note: 'why: faded scan' }])).toBe('faded scan');
+    expect(S.whyOf([{ note: 'signed outside the app' }])).toBe('');
+  });
+  it('checks a box signed outside the app', () => {
+    const st = S.state(S.list([row({})]), NOW);
+    expect(S.checkOutside('application:rep', 'Lee Outside', true, st)).toEqual({ errors: [], clean: { slot: 'application:rep', name: 'Lee Outside', rep: true } });
+    expect(S.checkOutside('application:chair', 'Lee Outside', false, st).errors).toEqual([expect.stringMatching(/already signed by Pat Q/)]);
+    expect(S.checkOutside('application:rep', 'pat q', false, st).errors).toEqual(['pat q already signed another box.']);
+    expect(S.checkOutside('application:rep', 'L', false, st).errors).toEqual(['Type the name of the person who signed.']);
+    expect(S.checkOutside('application:rep', 'Lee Outside', false, S.state([], NOW)).errors[0]).toMatch(/Save partial first/);
+  });
+  it('closes only the pending requests whose boxes are now all signed', () => {
+    const a = { name: 'A', slots: ['application:rep'] }, b = { name: 'B', slots: ['application:chair', 'application:rep'] };
+    expect(S.closedByOutside([a, b], ['application:rep'])).toEqual([a]);
+    expect(S.closedByOutside([a, b], ['application:rep', 'application:chair'])).toEqual([a, b]);
+  });
+});
