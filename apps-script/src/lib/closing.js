@@ -9,6 +9,10 @@
  *   _close_flag        hidden column, JSON {r: why, d: 'YYYY-MM-DD', by: initials}: a "Close?" a member set by hand
  *                      (Jim W., 2026-11-27): the committee has heard the Scout will likely not finish, but isn't ready to
  *                      close the record. Any open stage; stays until Clear "Close?", Close record… or Reopen…
+ *   pending_close      (Jim W., 2026-12-21) side section after Proposal Not Approved, before Closed: the committee
+ *                      expects the record to close but has nothing official yet. The row leaves its working tab so
+ *                      nobody reviews it there; Close record… once it is official, "Not closing after all…" puts it back.
+ *   _pending_close     hidden column, JSON {r: why, d: 'YYYY-MM-DD', by: initials, from: section key}
  *   suggestions        humans decide: rows that look terminal get an amber "Close?" tag and a digest line
  *   January archive    Closed rows closed in a past year -> "Closed Archive" tab (no contact details) + folder to
  *                      Archive/Closed + row deleted from the tracking tab
@@ -17,15 +21,20 @@ var Closing = (function () {
   function str(v) { return v == null ? '' : String(v).trim(); }
 
   var SECTION = 'closed';
-  /** Stages a record can be closed from: the Exceptions stages. */
-  var FROM_SECTIONS = ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved'];
+  /** Stages a record can be closed from: the Exceptions stages (Pending Close included). */
+  var PENDING = 'pending_close';
+  var FROM_SECTIONS = ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', PENDING];
+  /** Stages a record can move to Pending Close from: every open stage. */
+  var OPEN_SECTIONS = ['proposal_received', 'proposal_incomplete', 'intake_to_book', 'intake_booked', 'intake_revisions', 'review_to_book',
+    'review_booked', 'proposal_revisions', 'proposal_approved', 'app_submitted', 'app_verified', 'ebor_booked',
+    'ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved'];
   /** Stages that may be SUGGESTED for closing. Beyond Age is never suggested (it has an approved extension). */
   var REVIEW_SECTIONS = ['proposal_not_approved', 'ebor_paused'];
   var REASONS = ['Withdrew', 'Aged out (no extension)', 'Extension denied', 'Moved out of district', 'Duplicate or error', 'Other'];
   var OTHER = 'Other';
   var DEFAULT_REVIEW_DAYS = 180, DEFAULT_SNOOZE_DAYS = 90;
   var DEFAULT_FOLDER = 'Archive/Closed';
-  var COLUMN = '_closed', SNOOZE_COLUMN = '_close_snooze', FLAG_COLUMN = '_close_flag';
+  var COLUMN = '_closed', SNOOZE_COLUMN = '_close_snooze', FLAG_COLUMN = '_close_flag', PENDING_COLUMN = '_pending_close';
   var DAY = 86400000;
 
   var YMD = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -79,7 +88,8 @@ var Closing = (function () {
     if (!isYmd(d)) errors.push('Pick the date.');
     else if (input.today && d > str(input.today)) errors.push('The date can\'t be in the future.');
     if (errors.length) return { errors: errors, closed: null };
-    return { errors: [], closed: { r: hit === OTHER ? OTHER + ': ' + text : hit, d: d, by: str(input.by), from: input.section,
+    // From Pending Close, remember the stage before it (input.from), so Reopen goes back to real work.
+    return { errors: [], closed: { r: hit === OTHER ? OTHER + ': ' + text : hit, d: d, by: str(input.by), from: str(input.from) || input.section,
       n: str(input.note).replace(/\s+/g, ' ') } };
   }
 
@@ -143,6 +153,72 @@ var Closing = (function () {
   function unflagLine(shortDate, by, was, note) {
     var n = str(note).replace(/\s+/g, ' ');
     return shortDate + ' [' + (str(by) || 'committee') + '] Cleared Close?' + (was ? ' (was: ' + str(was) + ')' : '') + (n ? ': ' + n : '');
+  }
+
+  // ---------- Pending Close (Move to Pending Close… / Not closing after all…) ----------
+
+  /** {r, d, by, from} -> the JSON cell text ('' when there is no reason). */
+  function pendingCell(o) {
+    if (!o || !str(o.r)) return '';
+    return JSON.stringify({ r: str(o.r).replace(/\s+/g, ' ').slice(0, 500), d: str(o.d), by: str(o.by), from: str(o.from) });
+  }
+
+  /** Cell text -> {why, date, by, from} or null. */
+  function parsePending(cell) {
+    try {
+      var o = JSON.parse(str(cell) || 'null');
+      if (!o || !str(o.r)) return null;
+      return { why: str(o.r), date: isYmd(o.d) ? str(o.d) : '', by: str(o.by), from: str(o.from) };
+    } catch (e) { return null; }
+  }
+
+  /**
+   * input: {section, note, today, by, flag (parseFlag or null)} -> {errors, pending: {r, d, by, from}}. The reason is the
+   * note, else the hand-set "Close?" reason the row already has.
+   */
+  function pendPlan(input) {
+    var errors = [], why = str(input.note).replace(/\s+/g, ' ') || str(input.flag && input.flag.why);
+    if (OPEN_SECTIONS.indexOf(input.section) < 0) errors.push('This record is not at an open stage (any more). Reload the page.');
+    if (why.length < 3) errors.push('Say why we expect it to close (who heard what); it goes on the row and into the log.');
+    return errors.length ? { errors: errors, pending: null }
+      : { errors: [], pending: { r: why.slice(0, 500), d: str(input.today), by: str(input.by), from: input.section } };
+  }
+
+  /** "12/21 [JW] Moved to Pending Close (from Proposal Approved): told his Scoutmaster he won't finish" */
+  function pendLine(shortDate, by, fromLabel, why) {
+    return shortDate + ' [' + (str(by) || 'committee') + '] Moved to Pending Close' + (str(fromLabel) ? ' (from ' + str(fromLabel) + ')' : '') +
+      ': ' + str(why).replace(/\s+/g, ' ');
+  }
+
+  /**
+   * Not closing after all. input: {pending (parsePending or null), to (chosen section key or ''), reason, sectionKeys}
+   * -> {errors, to}. No `to`: back to where it came from.
+   */
+  function unpendPlan(input) {
+    var errors = [], keys = input.sectionKeys || [];
+    var to = str(input.to) || (input.pending && input.pending.from) || '';
+    if (!to) errors.push('This record has no stage to go back to (it was moved to Pending Close by hand). Pick the stage.');
+    else if (to === PENDING || to === SECTION) errors.push('Pick an open stage.');
+    else if (keys.length && keys.indexOf(to) < 0) errors.push('That stage is not on the tracking tab.');
+    if (str(input.reason).length < 3) errors.push('Say why it is not closing after all (it goes into the log).');
+    return { errors: errors, to: errors.length ? null : to };
+  }
+
+  /** "12/21 [JW] Not closing after all, back to Proposal Approved: the Scout called" */
+  function unpendLine(shortDate, by, toLabel, reason) {
+    return shortDate + ' [' + (str(by) || 'committee') + '] Not closing after all, back to ' + str(toLabel) + ': ' + str(reason).replace(/\s+/g, ' ');
+  }
+
+  /**
+   * One-time move of the rows already marked "Close?" by hand (Setup / repair, when the Pending Close section is new).
+   * records: [{recordId, section, flag (parseFlag)}] -> [{recordId, from, cell}] (open stages only).
+   */
+  function migratePlan(records) {
+    return (records || []).filter(function (r) { return r.flag && str(r.flag.why) && OPEN_SECTIONS.indexOf(r.section) >= 0; })
+      .map(function (r) {
+        return { recordId: r.recordId, from: r.section,
+          cell: pendingCell({ r: r.flag.why, d: r.flag.date, by: r.flag.by, from: r.section }) };
+      });
   }
 
   // ---------- review suggestions (a person decides) ----------
@@ -281,6 +357,8 @@ var Closing = (function () {
   return { SECTION: SECTION, FROM_SECTIONS: FROM_SECTIONS, REVIEW_SECTIONS: REVIEW_SECTIONS, REASONS: REASONS, OTHER: OTHER,
     DEFAULT_REVIEW_DAYS: DEFAULT_REVIEW_DAYS, DEFAULT_SNOOZE_DAYS: DEFAULT_SNOOZE_DAYS, DEFAULT_FOLDER: DEFAULT_FOLDER,
     COLUMN: COLUMN, SNOOZE_COLUMN: SNOOZE_COLUMN, FLAG_COLUMN: FLAG_COLUMN,
+    PENDING: PENDING, PENDING_COLUMN: PENDING_COLUMN, OPEN_SECTIONS: OPEN_SECTIONS, pendingCell: pendingCell, parsePending: parsePending,
+    pendPlan: pendPlan, pendLine: pendLine, unpendPlan: unpendPlan, unpendLine: unpendLine, migratePlan: migratePlan,
     flagCell: flagCell, parseFlag: parseFlag, flagPlan: flagPlan, flagLine: flagLine, unflagLine: unflagLine,
     closedCell: closedCell, parseClosed: parseClosed, reasonKey: reasonKey, closePlan: closePlan, closeLine: closeLine,
     reopenPlan: reopenPlan, reopenLine: reopenLine, ageYears: ageYears, stageSinceDate: stageSinceDate,

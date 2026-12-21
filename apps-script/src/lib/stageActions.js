@@ -58,11 +58,12 @@ var StageActions = (function () {
   var PROPOSAL_STAGES = ['proposal_received', 'proposal_incomplete', 'intake_to_book', 'intake_booked', 'intake_revisions',
     'review_to_book', 'review_booked', 'proposal_revisions', 'proposal_approved', 'app_submitted', 'app_verified', 'ebor_booked'];
 
-  var EXCEPTIONS = ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved'];   // lib/closing.js FROM_SECTIONS
+  var EXCEPTIONS = ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'pending_close'];   // lib/closing.js FROM_SECTIONS
   var CLOSE_REVIEW = ['proposal_not_approved', 'ebor_paused'];                                   // lib/closing.js REVIEW_SECTIONS
   // Follow-Up / Consult: every stage except Eagle Earned (same list as CommitteeSchedule.FOLLOWUP_SECTIONS; a test keeps them equal)
   // "Close?" set by hand (2026-11-27, lib/closing.js FLAG_COLUMN): every open stage (not Eagle Earned, not Closed)
-  var FLAG_STAGES = PROPOSAL_STAGES.concat(EXCEPTIONS);
+  // Pending Close (2026-12-21) from every open stage too (lib/closing.js OPEN_SECTIONS); not from Pending Close itself.
+  var FLAG_STAGES = PROPOSAL_STAGES.concat(EXCEPTIONS.filter(function (k) { return k !== 'pending_close'; }));
   var FOLLOWUP_STAGES = PROPOSAL_STAGES.filter(function (k) { return k !== 'eagle_earned'; }).concat(EXCEPTIONS, ['closed']);
 
   // email: 'note' = the member's note goes into the email (draft always in the Outbox); booking: the "Book: <type>"
@@ -139,6 +140,10 @@ var StageActions = (function () {
     // "Close?" by hand (Jim W., 2026-11-27): we've heard the Scout will likely not finish; not ready to close the record
     { key: 'flag_close', label: 'Mark "Close?"…', sections: FLAG_STAGES, closing: 'flag', ifNoFlag: true, past: 'Marked "Close?"',
       noteLabel: 'Why may this record close? (who heard what)' },
+    // Pending Close (Jim W., 2026-12-21): we expect it to close but have nothing official; the row leaves its working tab
+    { key: 'pend_close', label: 'Move to Pending Close…', sections: FLAG_STAGES, closing: 'pend', past: 'Moved to Pending Close',
+      noteLabel: 'Why do we expect this record to close? (who heard what)' },
+    { key: 'unpend_close', label: 'Not closing after all…', sections: ['pending_close'], closing: 'unpend', past: 'Back from Pending Close' },
     { key: 'unflag_close', label: 'Clear "Close?"…', sections: FLAG_STAGES, closing: 'unflag', ifFlag: true, past: 'Cleared "Close?"' },
     // Follow-Up / Consult (2026-11-11): a page action; the schedule page opens its dialog with this Scout and the type chosen
     { key: 'followup', label: 'Schedule a follow-up / consult…', sections: FOLLOWUP_STAGES, page: '/committee/schedule', pageQuery: 'new=Followup' }
@@ -193,6 +198,9 @@ var StageActions = (function () {
     if (a.closing === 'flag') return 'No email is sent and the row stays where it is. An amber "Close?" tag with your initials shows on the row ' +
       '(hover: your reason) until someone clears it, or the record is closed. The reason goes into the Scout\'s log.';
     if (a.closing === 'unflag') return 'No email is sent. The hand-set "Close?" tag goes away; the note (optional) goes into the Scout\'s log.';
+    if (a.closing === 'pend') return 'No email is sent and the Scout\'s page shows only "Under committee review". The row moves to Pending Close ' +
+      '(Exceptions tab) so nobody reviews it elsewhere; the folder stays where it is. When it is official: Close record…; if not: Not closing after all….';
+    if (a.closing === 'unpend') return 'No email is sent. The row goes back to the stage it came from (or the one you pick), and the reason goes into the log.';
     if (a.closing === 'reopen') return 'No email is sent. The row goes back to the stage you pick, and the reason goes into the log.';
     if (a.key === 'eagle_earned' && paperworkSent) return 'The signed paperwork has already gone to Council, so only the congratulations is drafted: ' +
       'to the Scout, family, unit and board (with the photos), in the Outbox. Saving also paints the EBoR date green and moves the row to Eagle Earned.';

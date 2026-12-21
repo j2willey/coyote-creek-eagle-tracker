@@ -146,6 +146,9 @@ var SettingsModel = (function () {
       scoutStatus: 'Under committee review', order: 200 },
     { key: 'proposal_not_approved', label: 'Proposal Not Approved', aliases: ['Unapproved Proposals', 'Denied Proposals'],
       scoutStatus: 'Received; the committee is looking at your Proposal', order: 210 },
+    // Expected to close, nothing official yet (Jim W., 2026-12-21; lib/closing.js). The Scout sees a neutral status.
+    { key: 'pending_close', label: 'Pending Close', aliases: [],
+      scoutStatus: 'Under committee review', order: 215 },
     // Terminal, visible, reversible (Jim W., 2026-11-10; lib/closing.js): withdrew, aged out, extension denied...
     { key: 'closed', label: 'Closed', aliases: [],
       scoutStatus: 'Your record is closed. Questions? Reply to the committee.', order: 220 }
@@ -279,7 +282,7 @@ var SettingsModel = (function () {
    *  'proposal' files + update form + booking; 'ebor' EBoR booking + others to invite; 'status' status only.
    */
   var EBOR_SECTIONS = ['app_verified', 'ebor_booked'];
-  var STATUS_ONLY = ['proposal_approved', 'app_submitted', 'beyond_age', 'ebor_paused', 'eagle_earned', 'eagle_not_awarded', 'closed'];
+  var STATUS_ONLY = ['proposal_approved', 'app_submitted', 'beyond_age', 'ebor_paused', 'eagle_earned', 'eagle_not_awarded', 'pending_close', 'closed'];
   function pagePhase(sectionKey) {
     if (EBOR_SECTIONS.indexOf(sectionKey) >= 0) return 'ebor';
     if (STATUS_ONLY.indexOf(sectionKey) >= 0) return 'status';

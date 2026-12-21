@@ -125,7 +125,7 @@
     const NARROW = () => window.matchMedia('(max-width: 700px)').matches;   // phones: Eagle earned opens its own page
     // Sort per tab, in this page only (each load starts in sheet order = order of arrival in the stage).
     const sorts = {};
-    const EXC_STAGES = ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved'];   // where Close record… is offered
+    const EXC_STAGES = ['ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'pending_close'];   // where Close record… is offered
     const SORT_OF = { Candidate: 'arrival', Unit: 'unit', Age: 'age', Approved: 'approved', EBoR: 'ebor', Session: 'session' };
     const FIRST_DIR = { arrival: 1, unit: 1, age: -1, approved: 1, ebor: 1, session: 1 };
     // A booked session on the schedule page (opens its details: time, place, members, Unit Board Members).
@@ -371,6 +371,11 @@
               ...(r.closed ? [el('span', { className: 'tag closed', textContent: r.closed.reason.split(':')[0] + (r.closed.date ? ' ' + short(r.closed.date) : ''),
                 title: 'Closed' + (r.closed.date ? ' ' + short(r.closed.date) : '') + (r.closed.by ? ' by ' + r.closed.by : '') + ': ' + r.closed.reason +
                   (r.closed.from ? '\nWas in: ' + r.closed.from : '') + '\n\nReopen is in the Action menu.' }), ' '] : []),
+              // Pending Close (2026-12-21): why, who, when, and the stage it came from
+              ...(r.pendingClose ? [el('span', { className: 'tag closeq flagged', textContent: 'Pending' + (r.pendingClose.by ? ' ' + r.pendingClose.by : ''),
+                title: 'Pending Close' + (r.pendingClose.by ? ' (' + r.pendingClose.by : '') + (r.pendingClose.date ? (r.pendingClose.by ? ', ' : ' (') + short(r.pendingClose.date) : '') +
+                  (r.pendingClose.by || r.pendingClose.date ? ')' : '') + ':\n' + r.pendingClose.why + (r.pendingClose.from ? '\nWas in: ' + r.pendingClose.from : '') +
+                  '\n\nAction menu: Close record… once it is official, or Not closing after all….' }), ' '] : []),
               // "Close?" set by hand (2026-11-27): initials on the tag, the reason on hover; wins over the computed one.
               ...(r.closeFlag ? [el('span', { className: 'tag closeq flagged', textContent: 'Close?' + (r.closeFlag.by ? ' ' + r.closeFlag.by : ''),
                 title: 'Marked "Close?"' + (r.closeFlag.by ? ' by ' + r.closeFlag.by : '') + (r.closeFlag.date ? ' on ' + short(r.closeFlag.date) : '') +
@@ -503,7 +508,7 @@
       : f.type === 'bool' ? (f.value === 'true' ? '✓ yes' : 'no') : (f.type === 'date' || f.type === 'datetime') ? fmtDate(f.value)
       : f.type === 'number' && /^age\b/i.test(f.label) ? Number(f.value).toFixed(1) : f.value;   // ages: one decimal, like the dashboard
     // ---------- "Email…": (re)draft any email that fits the Scout's stage into the Outbox (lib/emailMenu.js) ----------
-    const EMAIL_OK = (k) => !['eagle_earned', 'eagle_not_awarded', 'proposal_not_approved', 'beyond_age'].includes(k);
+    const EMAIL_OK = (k) => !['eagle_earned', 'eagle_not_awarded', 'proposal_not_approved', 'beyond_age', 'pending_close'].includes(k);
     async function openEmail(recordId, who) {
       $('emWho').textContent = who || ''; $('emMsg').textContent = ''; $('emList').replaceChildren(el('p', { className: 'muted', textContent: 'Loading…' }));
       if (!$('emDlg').open) $('emDlg').showModal();
@@ -842,19 +847,20 @@
       $('actDate').value = a.dateDefault === 'ebor' && r.ebor && r.ebor <= todayYmd() ? r.ebor : todayYmd();   // the board's date
       $('actDate').max = todayYmd();
       // Closed records (lib/closing.js): reason (+ text for Other), or the stage to reopen in; the note is the log reason
-      const isClose = a.closing === 'close', isReopen = a.closing === 'reopen', cl = data.closing || { reasons: [], stages: [] };
+      const isClose = a.closing === 'close', isUnpend = a.closing === 'unpend', isReopen = a.closing === 'reopen' || isUnpend, cl = data.closing || { reasons: [], stages: [] };
       $('actCloseBox').hidden = !isClose; $('actToBox').hidden = !isReopen;
-      const isFlag = a.closing === 'flag';
+      const isFlag = a.closing === 'flag' || a.closing === 'pend';
+      const backTo = isUnpend ? (r.pendingClose && r.pendingClose.from) : (r.closed && r.closed.from);
       $('actReason').required = isClose; $('actNote').required = isReopen || isFlag;
       $('actReason').replaceChildren(el('option', { value: '', textContent: '— pick the reason —' }), ...cl.reasons.map(x => el('option', { value: x, textContent: x })));
       $('actReasonText').value = ''; $('actReasonText').hidden = true;
-      $('actTo').replaceChildren(el('option', { value: '', textContent: r.closed && r.closed.from ? 'Back where it came from: ' + r.closed.from : 'Pick the stage (no record of where it came from)' }),
-        ...cl.stages.map(x => el('option', { value: x.key, textContent: x.label })));
-      $('actNoteLabel').replaceChildren(a.noteLabel ? a.noteLabel + ' ' : isReopen ? 'Why is it being reopened? ' : a.noteToEmail ? 'What should the Scout change? ' : 'Note ', el('span', { className: 'opt',
+      $('actTo').replaceChildren(el('option', { value: '', textContent: backTo ? 'Back where it came from: ' + backTo : 'Pick the stage (no record of where it came from)' }),
+        ...cl.stages.filter(x => !isUnpend || x.key !== 'pending_close').map(x => el('option', { value: x.key, textContent: x.label })));
+      $('actNoteLabel').replaceChildren(a.noteLabel ? a.noteLabel + ' ' : isUnpend ? 'Why is it not closing after all? ' : isReopen ? 'Why is it being reopened? ' : a.noteToEmail ? 'What should the Scout change? ' : 'Note ', el('span', { className: 'opt',
         textContent: a.noteToEmail ? '(goes into the email draft, the Notes cell and the Scout\'s log)' : isFlag ? '(required; shown when you hover the tag, and goes into the Scout\'s log)'
           : isReopen ? '(required; goes into the Notes cell and the Scout\'s log)'
           : '(optional; goes into the Notes cell and the Scout\'s log)' }));
-      $('actNote').value = ''; $('actMsg').textContent = '';
+      $('actNote').value = a.closing === 'pend' && r.closeFlag ? r.closeFlag.why : ''; $('actMsg').textContent = '';   // the "Close?" reason carries over
       $('actEmail').textContent = a.emailHint || '';
       renderFiles(a);
       $('actDlg').showModal();
@@ -922,7 +928,7 @@
         let res = await api('rowAction', { session, recordId: act.r.recordId, kind: act.a.key, date: act.a.dateLabel ? $('actDate').value : '',
           note: $('actNote').value, confirm: confirmNext, files: [...new Set(files.map(x => x.kind))],
           ...(act.a.closing === 'close' ? { reason: $('actReason').value, reasonText: $('actReasonText').value } : {}),
-          ...(act.a.closing === 'reopen' ? { to: $('actTo').value } : {}) });
+          ...(act.a.closing === 'reopen' || act.a.closing === 'unpend' ? { to: $('actTo').value } : {}) });
         if (res.uploadToken) {
           const ymd = act.a.dateLabel ? $('actDate').value : todayYmd();
           const noExif = await uploadAll(res.uploadToken, files, ymd);

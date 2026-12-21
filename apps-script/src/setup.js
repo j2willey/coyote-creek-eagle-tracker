@@ -145,6 +145,9 @@ function setupTabs_() {
   catch (e) { created.push('Section names skipped: ' + e.message); }
   try { var hc = ensureHiddenColumns_(); if (hc.length) created.push('hidden columns: ' + hc.join(', ')); }
   catch (e) { created.push('Hidden columns skipped: ' + e.message); }
+  // One time, when this run added the Pending Close section (2026-12-21): rows marked "Close?" by hand move in.
+  try { if ((sr || []).indexOf(Closing.PENDING) >= 0) { var mp = migrateCloseFlags_(); if (mp) created.push('Pending Close: moved in ' + mp + ' row(s) marked "Close?"'); } }
+  catch (e) { created.push('Pending Close move skipped: ' + e.message); }
   try { if (ensurePendingFormat_()) created.push('new-files colour (Action column)'); } catch (e) { created.push('New-files colour skipped: ' + e.message); }
   try { if (refreshActionDropdowns_()) created.push('Action dropdowns'); } catch (e) { created.push('Action dropdown skipped: ' + e.message); }
   try { protectHidden_(); } catch (e) { created.push('Protection skipped: ' + e.message); }
@@ -298,7 +301,7 @@ function ensureHiddenColumns_() {
   var top = sh.getRange(1, 1, Math.min(15, sh.getLastRow()), sh.getLastColumn()).getValues();
   var m = SheetModel.findMachineRow(top);
   if (!m) return [];
-  var all = ['_folder_id', '_log_id', '_cc', '_pending_since', '_request', '_stage_since', '_closed', '_close_snooze', '_close_flag', '_eagle_no'];
+  var all = ['_folder_id', '_log_id', '_cc', '_pending_since', '_request', '_stage_since', '_closed', '_close_snooze', '_close_flag', '_eagle_no', '_pending_close'];
   var want = all.filter(function (n) { return m.map[n] === undefined; });
   if (want.length) {
     var last = sh.getLastColumn();
@@ -429,6 +432,30 @@ function ensureSettingsSections_() {
   sh.getRange(row + 1, 4, add.length, 4).setValues(add.map(function (x) { return [x.key, x.label, x.scoutStatus, x.order]; }));
   clearSettingsCache_();
   return add.map(function (x) { return x.key; });
+}
+
+/**
+ * Pending Close (2026-12-21): move the open rows marked "Close?" by hand into the new section, once (Setup / repair,
+ * the run that adds the section). The reason, date and initials carry over; the stage they came from is remembered,
+ * so "Not closing after all…" puts them back. Returns how many moved.
+ */
+function migrateCloseFlags_() {
+  var cols = Records.columns();
+  if (cols.indexOf(Closing.FLAG_COLUMN) < 0 || cols.indexOf(Closing.PENDING_COLUMN) < 0) return 0;
+  var plan = Closing.migratePlan(Records.all([Closing.FLAG_COLUMN]).map(function (r) {
+    return { recordId: r.recordId, section: r.section, flag: Closing.parseFlag(r[Closing.FLAG_COLUMN]) };
+  }));
+  var short = Intake.shortDate(new Date()), labels = {};
+  getSettings_().sections.forEach(function (x) { labels[x.key] = x.label; });
+  plan.forEach(function (x) {
+    var cell = {};
+    cell[Closing.PENDING_COLUMN] = x.cell;
+    cell[Closing.FLAG_COLUMN] = '';
+    Records.update(x.recordId, cell);
+    Records.move(x.recordId, Closing.PENDING);
+    addRecordNote_(x.recordId, short + ' [tool] Moved to Pending Close (from ' + (labels[x.from] || x.from) + '): it was marked "Close?"');
+  });
+  return plan.length;
 }
 
 /**

@@ -27,7 +27,7 @@ var CommitteeSchedule = (function () {
   var BOOK_TYPES = CREATE_TYPES.concat([FOLLOWUP]);
   var FOLLOWUP_SECTIONS = ['proposal_received', 'proposal_incomplete', 'intake_to_book', 'intake_booked', 'intake_revisions',
     'review_to_book', 'review_booked', 'proposal_revisions', 'proposal_approved', 'app_submitted', 'app_verified', 'ebor_booked',
-    'ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'closed'];
+    'ebor_paused', 'eagle_not_awarded', 'beyond_age', 'proposal_not_approved', 'pending_close', 'closed'];
 
   /**
    * Create-and-book (committee puts a Scout straight into a slot): which Scouts each type offers.

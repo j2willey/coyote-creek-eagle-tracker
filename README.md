@@ -224,7 +224,8 @@ inside functions (`test/gas-load.test.js` checks this and that every entry point
   by the hourly run whenever the section differs, so hand-dragged rows count too), `_closed` (Closed records: JSON
   `{r: reason, d: date, by: initials, from: stage key, n: note}`, so Reopen knows where it came from) and `_close_snooze`
   (a "Keep open" decision hides the "Close?" suggestion until that date), `_close_flag` (a "Close?" a member set by hand:
-  JSON `{r: why, d: date, by: initials}`). They travel with the row.
+  JSON `{r: why, d: date, by: initials}`), `_pending_close` (Pending Close: JSON `{r: why, d: date, by: initials, from: stage key}`,
+  so "Not closing after all…" knows where it came from). They travel with the row.
 - **Tabs the tool adds:** Settings, Intake Queue, Uploads Log, Committee (Name | Initials | Email | Active), Unit Info
   (Unit | Under Review | … ; any mark in a column titled "Under Review" / "…restrict…" = under review), Unit Contacts,
   Key 3, Activity, Digest Log, Outbox, Unit Requests, Stats History (past years for the Stats page), Closed Archive (January archive of Closed records), `_Sessions` (hidden). The **Eagle Archive** tab (past years' Eagles) is not made by Setup / repair: it began as a copy of the tracking tab, and the January archive creates it from the tracking tab's header rows when it is missing. Setup / repair tabs adds missing tabs,
@@ -642,11 +643,13 @@ Each dashboard row has an **Action** dropdown (⋯) with the actions allowed for
 | EBoR paused… | EBoR Booked | EBoR Date | EBoR Paused | "EBoR paused" with what must be completed (Outbox draft) |
 | Eagle not awarded… | EBoR Booked | EBoR Date | Eagle Not Awarded | "Eagle not awarded" with the stated reasons (Outbox draft) |
 | Eagle not awarded (no reconvening)… | EBoR Paused | (EBoR Date unchanged) | Eagle Not Awarded | "Eagle not awarded" with the stated reasons (Outbox draft) |
-| **Close record…** | EBoR Paused, Eagle Not Awarded, Beyond Age, Proposal Not Approved | Reason (required: Withdrew, Aged out (no extension), Extension denied, Moved out of district, Duplicate or error, Other + text), date (default today, not future), optional note → hidden `_closed`; clears "new files" | Closed | none (Email… still works). Log line "Closed: <reason> (<note>)". The folder does not move |
+| **Close record…** | EBoR Paused, Eagle Not Awarded, Beyond Age, Proposal Not Approved, Pending Close | Reason (required: Withdrew, Aged out (no extension), Extension denied, Moved out of district, Duplicate or error, Other + text), date (default today, not future), optional note → hidden `_closed`; clears "new files" | Closed | none (Email… still works). Log line "Closed: <reason> (<note>)". The folder does not move |
 | **Reopen…** | Closed | Reason (required, logged); `_closed` cleared | where it came from (`_closed`), or a stage you pick | none |
 | Keep open | Proposal Not Approved, EBoR Paused, **only rows with a "Close?" tag** | `_close_snooze` = today + `closeSnoozeDays`; logged | | none |
 | Mark "Close?"… | every open stage (not Eagle Earned, not Closed), **only rows not marked yet** | Why (required) → hidden `_close_flag`; amber "Close? <initials>" tag, reason on hover, counted in the tab's "Close?" number; logged. "New files" is left alone | | none |
 | Clear "Close?"… | the same stages, **only marked rows** | `_close_flag` cleared; optional note logged (with what it said). Close record… and Reopen… clear it too | | none |
+| **Move to Pending Close…** | every open stage (not Eagle Earned, Pending Close or Closed) | Why (required; a "Close?" reason fills it in) → hidden `_pending_close` with the stage it came from; a "Close?" mark is folded in; logged. For records we expect to close without official word yet, so nobody reviews them in their working tab. The Scout's page shows "Under committee review" | Pending Close (Exceptions tab) | none. The folder does not move. Close record… from here remembers the stage before Pending Close, so Reopen goes back there |
+| **Not closing after all…** | Pending Close | Reason (required, logged); `_pending_close` cleared | where it came from, or a stage you pick | none |
 | ✓ Checked: nothing to do | any proposal/EBoR stage, **only rows with new files** | | | none (stops the new-files clock) |
 | ✓ Council email checked | **only rows with a red Formsite / Council tag** | Ticks **Checked** on this Scout's Council Applications / Council Verified rows; one log line. Files Council sent that the tool couldn't identify (`…_Council-Doc-NN`) are shown first (thumbnail, Open) to be named: project workbook, report pages, signature pages, merit badge record, statement, reference → `…_Council-<Type>.<ext>` (`CouncilVerified.IDENTIFY_TYPES`; Jim W., 2026-11-19, 0.86.0 to 0.87.0) | | none |
 
