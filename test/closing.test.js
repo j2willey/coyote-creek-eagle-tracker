@@ -101,9 +101,9 @@ describe('Closing row actions', () => {
       expect(StageActions.forSection(k).find(a => a.key === 'close')).toMatchObject({ closing: 'close', dateLabel: 'Date closed' }));
     expect(StageActions.forSection('closed').map(a => a.key)).toEqual(['reopen', 'followup']);
     expect(StageActions.forSection('proposal_not_approved').find(a => a.key === 'keep_open')).toMatchObject({ closing: 'keep', ifSuggest: true });
-    expect(StageActions.forSection('beyond_age').map(a => a.key)).toEqual(['close', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
+    expect(StageActions.forSection('beyond_age').map(a => a.key)).toEqual(['close', 'pend_close', 'unflag_close', 'followup']);
     expect(StageActions.forSection('eagle_earned').some(a => a.closing)).toBe(false);
-    expect(StageActions.forSection('proposal_received').filter(a => a.closing).map(a => a.key)).toEqual(['flag_close', 'pend_close', 'unflag_close']);   // hand-set Close? (2026-11-27)
+    expect(StageActions.forSection('proposal_received').filter(a => a.closing).map(a => a.key)).toEqual(['pend_close', 'unflag_close']);   // hand-set Close? (2026-11-27)
   });
   it('none of them sends an email', () => {
     ['close', 'keep_open', 'reopen', 'pend_close', 'unpend_close'].forEach(k => {

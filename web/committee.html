@@ -380,7 +380,7 @@
               ...(r.closeFlag ? [el('span', { className: 'tag closeq flagged', textContent: 'Close?' + (r.closeFlag.by ? ' ' + r.closeFlag.by : ''),
                 title: 'Marked "Close?"' + (r.closeFlag.by ? ' by ' + r.closeFlag.by : '') + (r.closeFlag.date ? ' on ' + short(r.closeFlag.date) : '') +
                   ':\n' + r.closeFlag.why + (r.closeWhy ? '\n\nAlso: ' + r.closeWhy : '') +
-                  '\n\nAction menu: Clear "Close?"' + (EXC_STAGES.includes(g.key) ? ', or Close record…' : '') + '.' }), ' ']
+                  '\n\nAction menu: Move to Pending Close…, or Clear "Close?"' + (EXC_STAGES.includes(g.key) ? ', or Close record…' : '') + '.' }), ' ']
               : r.closeWhy ? [el('span', { className: 'tag closeq', textContent: 'Close?',
                 title: r.closeWhy + '\n\nAction menu: Close record…, or Keep open to hide this for a while.' }), ' '] : []),
               ...(r.formsite ? [el(r.formsite.folder ? 'a' : 'span', { className: 'tag formsite', textContent: r.formsite.label || 'Formsite',

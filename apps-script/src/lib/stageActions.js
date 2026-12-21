@@ -137,10 +137,9 @@ var StageActions = (function () {
     { key: 'close', label: 'Close record…', sections: EXCEPTIONS, closing: 'close', dateLabel: 'Date closed', past: 'Record closed' },
     { key: 'keep_open', label: 'Keep open (hide "Close?")', sections: CLOSE_REVIEW, closing: 'keep', ifSuggest: true, past: 'Kept open' },
     { key: 'reopen', label: 'Reopen…', sections: ['closed'], closing: 'reopen', past: 'Record reopened' },
-    // "Close?" by hand (Jim W., 2026-11-27): we've heard the Scout will likely not finish; not ready to close the record
-    { key: 'flag_close', label: 'Mark "Close?"…', sections: FLAG_STAGES, closing: 'flag', ifNoFlag: true, past: 'Marked "Close?"',
-      noteLabel: 'Why may this record close? (who heard what)' },
-    // Pending Close (Jim W., 2026-12-21): we expect it to close but have nothing official; the row leaves its working tab
+    // Pending Close (Jim W., 2026-12-21): we expect it to close but have nothing official; the row leaves its working tab.
+    // It replaced Mark "Close?"… (2026-11-27; a tag that left the row in place) the same day: one way to say it, not two.
+    // Clear "Close?"… stays for any row still carrying the old tag (Setup / repair moves those in).
     { key: 'pend_close', label: 'Move to Pending Close…', sections: FLAG_STAGES, closing: 'pend', past: 'Moved to Pending Close',
       noteLabel: 'Why do we expect this record to close? (who heard what)' },
     { key: 'unpend_close', label: 'Not closing after all…', sections: ['pending_close'], closing: 'unpend', past: 'Back from Pending Close' },
