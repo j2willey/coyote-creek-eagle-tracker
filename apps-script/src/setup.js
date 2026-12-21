@@ -145,8 +145,8 @@ function setupTabs_() {
   catch (e) { created.push('Section names skipped: ' + e.message); }
   try { var hc = ensureHiddenColumns_(); if (hc.length) created.push('hidden columns: ' + hc.join(', ')); }
   catch (e) { created.push('Hidden columns skipped: ' + e.message); }
-  // One time, when this run added the Pending Close section (2026-12-21): rows marked "Close?" by hand move in.
-  try { if ((sr || []).indexOf(Closing.PENDING) >= 0) { var mp = migrateCloseFlags_(); if (mp) created.push('Pending Close: moved in ' + mp + ' row(s) marked "Close?"'); } }
+  // Rows still marked "Close?" by hand (the retired Mark "Close?"…) move into Pending Close (2026-12-21). Every run: a no-op once done.
+  try { var mp = migrateCloseFlags_(); if (mp) created.push('Pending Close: moved in ' + mp + ' row(s) marked "Close?"'); }
   catch (e) { created.push('Pending Close move skipped: ' + e.message); }
   try { if (ensurePendingFormat_()) created.push('new-files colour (Action column)'); } catch (e) { created.push('New-files colour skipped: ' + e.message); }
   try { if (refreshActionDropdowns_()) created.push('Action dropdowns'); } catch (e) { created.push('Action dropdown skipped: ' + e.message); }
@@ -435,11 +435,13 @@ function ensureSettingsSections_() {
 }
 
 /**
- * Pending Close (2026-12-21): move the open rows marked "Close?" by hand into the new section, once (Setup / repair,
- * the run that adds the section). The reason, date and initials carry over; the stage they came from is remembered,
+ * Pending Close (2026-12-21): move the open rows marked "Close?" by hand into Pending Close (Setup / repair, every run;
+ * nothing to do once they are in). The reason, date and initials carry over; the stage they came from is remembered,
  * so "Not closing after all…" puts them back. Returns how many moved.
  */
 function migrateCloseFlags_() {
+  Records.invalidate();                  // Setup just added columns and section rows: the cached column list is stale
+  if (getSettings_().sections.map(function (x) { return x.key; }).indexOf(Closing.PENDING) < 0) return 0;
   var cols = Records.columns();
   if (cols.indexOf(Closing.FLAG_COLUMN) < 0 || cols.indexOf(Closing.PENDING_COLUMN) < 0) return 0;
   var plan = Closing.migratePlan(Records.all([Closing.FLAG_COLUMN]).map(function (r) {

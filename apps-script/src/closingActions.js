@@ -7,8 +7,8 @@
  *   close      Close record…   reason, date, optional note -> Closed; _closed remembers {reason, date, by, from, note}
  *   reopen     Reopen…         back to where it came from (or a chosen stage); a reason is required
  *   keep       Keep open       hides the "Close?" suggestion for Settings → closeSnoozeDays
- *   flag       Mark "Close?"…  (2026-11-27) a hand-set "Close?" with a reason, on any open stage; the row stays put and
- *                              "new files" is left alone (flagging is not a look at the files)
+ *   flag       Mark "Close?"…  (2026-11-27) retired 2026-12-21: Move to Pending Close… replaced it. Old marks show
+ *                              until Setup / repair moves those rows in.
  *   unflag     Clear "Close?"… takes it off; Close record… and Reopen… clear it too
  *   pend       Move to Pending Close… (2026-12-21) expected to close, nothing official yet: the row moves to Pending Close
  *                              (Exceptions tab) with a reason; _pending_close remembers {r, d, by, from}; a "Close?" mark
@@ -68,15 +68,6 @@ function actionClosing_(c, req) {
     return { message: scout + ': back in ' + SettingsModel.sectionLabel(s, up.to) + '. No email was sent.', outboxId: '' };
   }
 
-  if (a.closing === 'flag') {
-    var fp = Closing.flagPlan({ note: req.note, today: today, by: by, flagged: !!hadFlag });
-    if (fp.errors.length) throw userError_(fp.errors.join(' '));
-    var fc = {};
-    fc[Closing.FLAG_COLUMN] = Closing.flagCell(fp.flag);
-    Records.update(rec.recordId, fc);
-    addRecordNote_(rec.recordId, Closing.flagLine(short, by, fp.flag.r));
-    return { message: scout + ': marked "Close?". The row stays where it is; clear it from the Action menu.', outboxId: '' };
-  }
   if (a.closing === 'unflag') {
     if (!hadFlag) throw userError_(scout + ' is not marked "Close?" (any more). Reload the page.');
     var uc = {};

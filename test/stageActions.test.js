@@ -11,26 +11,26 @@ describe('StageActions', () => {
     expect(SA.resolveColumns([], {}).verified).toBe('');
   });
   it('offers actions by stage', () => {
-    expect(SA.forSection('app_submitted').map(a => a.key)).toEqual(['app_verified', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('proposal_approved').map(a => a.key)).toEqual(['app_submitted', 'app_verified', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('app_submitted').map(a => a.key)).toEqual(['app_verified', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('proposal_approved').map(a => a.key)).toEqual(['app_submitted', 'app_verified', 'checked', 'pend_close', 'unflag_close', 'followup']);
     expect(SA.forSection('review_booked')[0]).toMatchObject({ key: 'review_outcome', page: '/committee/review' });
     expect(SA.forSection('eagle_earned').map(a => a.key)).toEqual(['paperwork', 'congrats', 'svmbc_received']);
     expect(SA.resolveColumns(['signed_eagle_application_and.date', 'signed_eagle_application_and.who', 'eagle_earned.svmbc_received'], {}))
       .toMatchObject({ signedSent: 'signed_eagle_application_and.date', svmbcReceived: 'eagle_earned.svmbc_received' });
     expect(Object.keys(SA.bySection(['proposal_approved', 'eagle_not_awarded', 'app_submitted']))).toEqual(['proposal_approved', 'eagle_not_awarded', 'app_submitted']);   // Close record… (2026-11-10)
     expect(Object.keys(SA.bySection(['proposal_approved', 'nowhere', 'app_submitted']))).toEqual(['proposal_approved', 'app_submitted']);
-    expect(SA.forSection('proposal_received').map(a => a.key)).toEqual(['intake_ok', 'incomplete', 'not_approved', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('proposal_incomplete').map(a => a.key)).toEqual(['intake_ok', 'incomplete', 'not_approved', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('intake_to_book').map(a => a.key)).toEqual(['resend_intake', 'book_intake', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('intake_booked').map(a => a.key)).toEqual(['review_ok', 'intake_revisions', 'not_approved', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('intake_revisions').map(a => a.key)).toEqual(['review_ok', 'intake_revisions', 'not_approved', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('review_to_book').map(a => a.key)).toEqual(['resend_review', 'book_review', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('proposal_revisions').map(a => a.key)).toEqual(['review_outcome', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('proposal_received').map(a => a.key)).toEqual(['intake_ok', 'incomplete', 'not_approved', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('proposal_incomplete').map(a => a.key)).toEqual(['intake_ok', 'incomplete', 'not_approved', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('intake_to_book').map(a => a.key)).toEqual(['resend_intake', 'book_intake', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('intake_booked').map(a => a.key)).toEqual(['review_ok', 'intake_revisions', 'not_approved', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('intake_revisions').map(a => a.key)).toEqual(['review_ok', 'intake_revisions', 'not_approved', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('review_to_book').map(a => a.key)).toEqual(['resend_review', 'book_review', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('proposal_revisions').map(a => a.key)).toEqual(['review_outcome', 'checked', 'pend_close', 'unflag_close', 'followup']);
     // after a new submission the committee picks Revisions Requested for Review or Proposal Received (2026-12-05); Closed records (2026-11-10)
-    expect(SA.forSection('proposal_not_approved').map(a => a.key)).toEqual(['denied_revisions', 'denied_restart', 'close', 'keep_open', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('app_verified').map(a => a.key)).toEqual(['book_ebor', 'resend_ebor', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('ebor_booked').map(a => a.key)).toEqual(['eagle_earned', 'ebor_paused', 'eagle_not_awarded', 'checked', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
-    expect(SA.forSection('ebor_paused').map(a => a.key)).toEqual(['book_ebor', 'paused_not_awarded', 'close', 'keep_open', 'flag_close', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('proposal_not_approved').map(a => a.key)).toEqual(['denied_revisions', 'denied_restart', 'close', 'keep_open', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('app_verified').map(a => a.key)).toEqual(['book_ebor', 'resend_ebor', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('ebor_booked').map(a => a.key)).toEqual(['eagle_earned', 'ebor_paused', 'eagle_not_awarded', 'checked', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('ebor_paused').map(a => a.key)).toEqual(['book_ebor', 'paused_not_awarded', 'close', 'keep_open', 'pend_close', 'unflag_close', 'followup']);
     expect(SA.plan({ section: 'ebor_paused', action: 'paused_not_awarded', note: 'x', cols: {} })).toMatchObject({ errors: [], warnings: [], set: {}, to: 'eagle_not_awarded' });
     // out of Proposal Not Approved: the committee picks (2026-12-05); no email, so no "no note" warning
     expect(SA.plan({ section: 'proposal_not_approved', action: 'denied_revisions', cols: {} })).toMatchObject({ errors: [], warnings: [], to: 'intake_revisions' });
@@ -159,19 +159,20 @@ describe('EBoR CCAC Reps column (2026-11-19)', () => {
   });
 });
 
-describe('Mark / Clear "Close?" (2026-11-27)', () => {
+describe('Move to Pending Close / Clear "Close?" (Mark "Close?"… retired 2026-12-21)', () => {
   const keys = (s) => SA.forSection(s).map(a => a.key);
-  it('offered on every open stage, never on Eagle Earned or Closed', () => {
+  it('Move to Pending Close on every open stage; Mark "Close?" is gone; Clear stays for old marks', () => {
     ['proposal_received', 'proposal_approved', 'app_verified', 'ebor_booked', 'beyond_age', 'proposal_not_approved'].forEach(s => {
-      expect(keys(s)).toContain('flag_close');
+      expect(keys(s)).toContain('pend_close');
+      expect(keys(s)).not.toContain('flag_close');
       expect(keys(s)).toContain('unflag_close');
     });
-    ['eagle_earned', 'closed'].forEach(s => expect(keys(s)).not.toContain('flag_close'));
+    ['eagle_earned', 'closed', 'pending_close'].forEach(s => expect(keys(s)).not.toContain('pend_close'));
+    expect(SA.get('flag_close')).toBeFalsy();
   });
-  it('the page shows Mark on unflagged rows and Clear on flagged rows', () => {
+  it('Clear shows on flagged rows only; neither sends an email', () => {
     const l = SA.forSection('proposal_approved');
-    expect(l.find(a => a.key === 'flag_close')).toMatchObject({ closing: 'flag', ifNoFlag: true });
     expect(l.find(a => a.key === 'unflag_close')).toMatchObject({ closing: 'unflag', ifFlag: true });
-    expect(l.find(a => a.key === 'flag_close').emailHint).toMatch(/No email/);
+    expect(l.find(a => a.key === 'pend_close').emailHint).toMatch(/No email/);
   });
 });
