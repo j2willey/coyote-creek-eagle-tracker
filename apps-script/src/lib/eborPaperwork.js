@@ -220,7 +220,82 @@ var EborPaperwork = (function () {
   /** The Activity line for a demo run. */
   function demoActivity(by) { return DEMO.activity + str(by); }
 
+  // ---------- replacement copy (Jim W., 2026-12-20) ----------
+  // A signed application already went to Council but is hard to read (a print / sign / rescan of a print). Re-sign the
+  // ORIGINAL Verified Application (in the folder or its Archive), file it under the standard name, keep the earlier copy
+  // in Archive under a "-replaced-" name, and draft a replacement email. The row does not move.
+
+  var REPLACED = /_EagleApplication-Signed-replaced-\d{8}\.pdf$/i;
+  var PARTIAL = /_EagleApplication-Partial\.pdf$/i;
+
+  /**
+   * The Scouts a replacement is for: Eagle Earned rows whose paperwork Council has not acknowledged (SVMBC Received
+   * empty: the dashboard's "Council received the paperwork" action is still open). records: [{recordId, section,
+   * name, unit, boardYmd, received}]. -> [{recordId, name, unit, section, boardYmd}], latest board first.
+   */
+  function replaceChoices(records) {
+    return (records || []).filter(function (r) { return r.section === 'eagle_earned' && str(r.name) && !str(r.received); })
+      .map(function (r) { return { recordId: r.recordId, name: str(r.name), unit: str(r.unit), section: r.section, boardYmd: str(r.boardYmd) }; })
+      .sort(function (a, b) { return (a.boardYmd < b.boardYmd ? 1 : a.boardYmd > b.boardYmd ? -1 : 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
+  }
+
+  /** A file that is a Verified Application (never one of our signed, partial or replaced copies). */
+  function isVerifiedFile(f) {
+    var n = str(f && f.name);
+    return isPdf(f) && /verified/i.test(n) && !OUR_SIGNED.test(n) && !REPLACED.test(n) && !PARTIAL.test(n);
+  }
+
+  /**
+   * The Verified Applications at the top of the folder and in its Archive, for the replacement picker: the standard
+   * -Verified name first, then newest first. top / archive: [{id, name, mime, bytes, date, modified}].
+   * -> [{..., place: 'folder' | 'Archive'}]
+   */
+  function verifiedAnywhere(top, archive) {
+    var tag = function (list, place) { return (list || []).filter(isVerifiedFile).map(function (f) { return Object.assign({}, f, { place: place }); }); };
+    var std = function (f) { return /_EagleApplication-Verified\./i.test(str(f.name)) ? 0 : 1; };
+    return tag(top, 'folder').concat(tag(archive, 'Archive')).sort(function (a, b) { return std(a) - std(b) || newest(a, b); });
+  }
+
+  /** '<base>_EagleApplication-Signed.pdf' -> '<base>_EagleApplication-Signed-replaced-YYYYMMDD.pdf' */
+  function replacedName(signedName, todayYmd) {
+    return str(signedName).replace(/\.pdf$/i, '') + '-replaced-' + str(todayYmd).replace(/-/g, '') + '.pdf';
+  }
+
+  /**
+   * Filing a replacement. top: [{id, name}] (top level, after the new file is in); newId: the new copy; names:
+   * EagleDone.fileNames(...); verifiedId: the Verified Application used (it may be in Archive already).
+   * -> {rename: [{id, name}] (the earlier signed copies: renamed, then to Archive), toArchive: [id] (all that move)}
+   */
+  function replacePlan(top, newId, names, todayYmd, verifiedId) {
+    var std = str(names && names.application).toLowerCase(), rename = [], toArchive = [];
+    var seen = 0;
+    (top || []).forEach(function (f) {
+      if (f.id === newId) return;
+      if (str(f.name).toLowerCase() === std) {
+        seen++;
+        var nm = replacedName(names.application, todayYmd);
+        rename.push({ id: f.id, name: seen > 1 ? nm.replace(/\.pdf$/i, '-' + seen + '.pdf') : nm });
+        toArchive.push(f.id);
+      } else if (verifiedId && f.id === verifiedId) toArchive.push(f.id);
+    });
+    return { rename: rename, toArchive: toArchive };
+  }
+
+  /** The Life to Eagle Log line for a filed replacement. */
+  function replaceLogLine(shortDate, by, boardYmd, signers, why, filedName, renamed, emailDrafted) {
+    var d = mmddyy(boardYmd);
+    return shortDate + ' [' + by + '] Replacement signed Eagle application' + (d ? ' (board ' + d.text + ')' : '') +
+      (str(signers) ? '. ' + str(signers) : '') + (str(why) ? '. Why: ' + str(why) : '') +
+      '. Filed ' + filedName + (renamed && renamed.length ? '; earlier signed copy to Archive as ' + renamed.join(', ') : '') +
+      (emailDrafted ? '; replacement email to Council drafted in the Outbox' : '; no replacement email drafted') + '. The row stays at Eagle Earned.';
+  }
+
+  /** The "Why" text: one line, at most 300 characters. */
+  function cleanWhy(v) { return str(v).replace(/\s+/g, ' ').slice(0, 300); }
+
   return { REP_LABEL: REP_LABEL,
+    replaceChoices: replaceChoices, isVerifiedFile: isVerifiedFile, verifiedAnywhere: verifiedAnywhere, replacedName: replacedName,
+    replacePlan: replacePlan, replaceLogLine: replaceLogLine, cleanWhy: cleanWhy,
     parts: parts, mmddyy: mmddyy,
     signerSlots: signerSlots, checkSigners: checkSigners, pickVerified: pickVerified, pdfChoices: pdfChoices, archivePlan: archivePlan,
     boardFor: boardFor, choices: choices, logLine: logLine,

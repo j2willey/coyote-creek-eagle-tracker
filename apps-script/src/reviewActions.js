@@ -473,6 +473,8 @@ function actionFetchScoutFile_(req) {
   if (!fileId) throw userError_('Pick a file from the Scout\'s folder.');
   var folder = demo ? demoFolder_(false) : folderForRecord_(rec, false);
   if (!folder) throw userError_('No folder found for ' + who + '.');
+  // inArchive (replacement copy, 2026-12-20): the Verified Application may already be in the folder's own Archive.
+  if (req.inArchive) { folder = archiveFolderOf_(folder); if (!folder) throw userError_(who + '\'s folder has no Archive.'); }
   var hit = listFolder_(folder).filter(function (x) { return String(x.id) === fileId; })[0];
   if (!hit) throw userError_('That file is not in ' + who + '\'s folder (it may have been moved to Archive). Reload the page.');
   var maxMB = Number(getSettings_().maxUploadMB) || 20;

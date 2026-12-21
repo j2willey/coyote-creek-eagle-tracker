@@ -14,6 +14,8 @@
  *   eborSignatureRequest     {session, recordId, signers: [{name, email, slots, rep}]} -> {message, status}
  *   eborSignatureEdit        {session, rowId, email?, name?, cancel?, resend?}       -> {message, status}
  *   eborPaperworkFinishPartial {session, recordId, confirm?}   -> {message, outboxId} | {needsConfirm, warnings}
+ *   (Replacement copy, resendActions.js: an RR- series for an Eagle Earned Scout; Status / Request / Finish take `replace`.
+ *   eborOutsideStart / eborOutsideFinish record a box signed outside the app, in any series.)
  * Signer (/sign):
  *   signerChoices {session}                                     -> {email, items: [{recordId, scout, unit, boxes}]}
  *   signerDocs    {session, recordId}                           -> {scout, unit, boardYmd, name, slots, files, signedBy}
@@ -56,10 +58,21 @@ function baseOf_(files) {
   return o;
 }
 
-function eborRecord_(recordId) {
+/**
+ * The Scout for remote signing: EBoR Booked / Paused; or Eagle Earned for a replacement copy (replace: the page is in
+ * replacement mode, or the Scout's current series is a replacement one, RR-).
+ */
+function eborRecord_(recordId, replace) {
   var rec = Records.get(String(recordId || ''));
+  if (rec && rec.section === 'eagle_earned' && (replace || isReplacementSeries_(rec.recordId))) return rec;
   if (!rec || EBOR_SECTIONS_.indexOf(rec.section) < 0) throw userError_('That Scout is no longer at EBoR Booked or EBoR Paused. Reload the page.');
   return rec;
+}
+
+/** Whether the Scout's current (unfiled) series is a replacement copy's. */
+function isReplacementSeries_(recordId) {
+  var rows = Signatures.series(signatureRows_(), recordId);
+  return !!rows.length && Signatures.isReplacement(rows[0].requestId);
 }
 
 /** What the paperwork page shows for the Scout's signatures: the series, its rows, the Partial copies. */
@@ -68,7 +81,7 @@ function signatureStatus_(rec) {
   var folder = folderForRecord_(rec, false), files = folder ? partialFiles_(folder) : {};
   var fmt = function (t) { return t ? Utilities.formatDate(new Date(t), Session.getScriptTimeZone(), 'M/d/yyyy') : ''; };
   return {
-    recordId: rec.recordId, requestId: st.requestId, complete: st.complete, repOk: st.repOk, summary: Signatures.summary(st),
+    recordId: rec.recordId, requestId: st.requestId, replace: Signatures.isReplacement(st.requestId), complete: st.complete, repOk: st.repOk, summary: Signatures.summary(st),
     missing: st.missing.map(function (k) { return { key: k, label: Signatures.slotLabel(k) }; }),
     slots: Signatures.slotKeys().map(function (k) { return { key: k, label: Signatures.slotLabel(k), signedBy: st.signed[k] ? st.signed[k].name : '' }; }),
     rows: rows.map(function (r) {
@@ -87,13 +100,15 @@ function actionEborPaperworkSavePartial_(req) {
   if (!ctx.partial) throw userError_('This step was not started as a partial save. Please start again.');
   if (EborPaperwork.isDemo(ctx.recordId)) throw userError_('The Demo Scout can\'t be saved partly signed (it has no tracking row). Use a staging Scout.');
   signatureTab_();
-  var rec = eborRecord_(ctx.recordId);
+  var rec = eborRecord_(ctx.recordId, !!ctx.replace);
   var up = {};
   ctx.uploads.forEach(function (u) { up[u.kind] = u; });
   if (!up.application) throw userError_('The application must arrive before saving. Please try again.');
   CacheService.getScriptCache().remove('ep:' + req.uploadToken);
   var by = c.me.initials || c.email, scout = String(rec.fields.scout_name || '');
   var room = Signatures.roomSigners(ctx.sign);
+  var whyNote = ctx.replace && ctx.why ? 'why: ' + ctx.why : '';   // a replacement keeps its "Why" for the email at Finish
+  room.forEach(function (p) { p.note = whyNote; });
   var folder = folderForRecord_(rec, true);
   var names = Signatures.partialNames(EagleDone.fileNames(scout, rec.fields.unit, ctx.boardYmd, Intake.namePart, Intake.unitPart));
   var res = withLock_(function () {
@@ -113,17 +128,17 @@ function actionEborPaperworkSavePartial_(req) {
     Signatures.series(all, rec.recordId).forEach(function (r) {
       if (r.status === Signatures.STATUS.pending) Tabs.update(Signatures.TAB, r.row, { 'Status': Signatures.STATUS.cancelled, 'Note': 'replaced by a new Save partial' });
     });
-    var requestId = newSignatureId_('SR');
+    var requestId = newSignatureId_(ctx.replace ? Signatures.REPLACE_PREFIX : 'SR');
     var rows = Signatures.newRows(room, { id: function () { return newSignatureId_('SG'); }, requestId: requestId, recordId: rec.recordId, scout: scout,
       askedBy: by, now: Date.now(), status: Signatures.STATUS.signed });
     if (!rows.length) {   // nobody signed in the room: still start the series (a placeholder row with no slots)
-      rows = Signatures.newRows([{ name: '(nobody signed in the room)', slots: [] }], { id: function () { return newSignatureId_('SG'); }, requestId: requestId,
+      rows = Signatures.newRows([{ name: '(nobody signed in the room)', slots: [], note: whyNote }], { id: function () { return newSignatureId_('SG'); }, requestId: requestId,
         recordId: rec.recordId, scout: scout, askedBy: by, now: Date.now(), status: Signatures.STATUS.signed });
     }
     rows.forEach(function (r) { Tabs.append(Signatures.TAB, r); });
     return { archived: old.length };
   });
-  var line = Intake.shortDate(new Date()) + ' [' + by + '] EBoR paperwork saved partly signed (board ' + (EborPaperwork.mmddyy(ctx.boardYmd) || {}).text + '). ' +
+  var line = Intake.shortDate(new Date()) + ' [' + by + '] ' + (ctx.replace ? 'Replacement copy of the signed Eagle application' : 'EBoR paperwork') + ' saved partly signed (board ' + (EborPaperwork.mmddyy(ctx.boardYmd) || {}).text + '). ' +
     (room.length ? 'Signed in the room: ' + room.map(function (p) { return p.name; }).join(', ') : 'Nobody signed in the room') + '. Filed ' + names.application + '.';
   addRecordNote_(rec.recordId, line);
   return { message: scout + ': saved partly signed. Now send it to the other signers (below).' + (res.archived ? ' ' + res.archived + ' earlier copy(ies) to Archive.' : ''),
@@ -134,11 +149,12 @@ function actionEborPaperworkSavePartial_(req) {
 
 function actionEborSignatureStatus_(req) {
   committeeMe_(req.session);
-  return signatureStatus_(eborRecord_(req.recordId));
+  return signatureStatus_(eborRecord_(req.recordId, !!req.replace));
 }
 
 /** The request email to one signer (template 4.4.a), To that signer only (kind private: never Cc the group). */
 function sendSignatureRequest_(c, rec, row, boardYmd) {
+  var replace = isReplacementSeries_(rec.recordId);
   var s = getSettings_();
   var link = String(s.webOrigin || '').replace(/\/+$/, '') + '/sign';
   var d = EborPaperwork.parts(boardYmd);
@@ -149,6 +165,13 @@ function sendSignatureRequest_(c, rec, row, boardYmd) {
   var body = 'Hello ' + vars.signer + ',\n\n' + vars.member + ' of the District Advancement Committee asks you to sign the Eagle Scout paperwork for ' +
     vars.scout + ' (' + vars.unit + '), Board of Review on ' + vars.boardDate + ':\n\n' + vars.boxes + '\n\nTo sign: open ' + link +
     ' , enter this email address, and click the sign-in link we email you.\n\nThis request is open for ' + vars.days + ' days.';
+  if (replace) {   // a replacement copy (resendActions.js): the copy Council has is hard to read
+    subject = 'Eagle Scout paperwork for ' + vars.scout + ': please sign a clean replacement copy';
+    body = 'Hello ' + vars.signer + ',\n\nThe signed Eagle Scout Rank Application we sent to Council for ' + vars.scout + ' (' + vars.unit +
+      '), Board of Review on ' + vars.boardDate + ', came out hard to read. ' + vars.member + ' of the District Advancement Committee asks you to sign a clean ' +
+      'copy of the Verified Application again, in your browser (nothing to print):\n\n' + vars.boxes + '\n\nTo sign: open ' + link +
+      ' , enter this email address, and click the sign-in link we email you.\n\nThis request is open for ' + vars.days + ' days.';
+  }
   return mailFromTemplate_('Signature request', vars, { to: row.email, subject: subject, body: body, kind: 'private' });
 }
 
@@ -161,7 +184,7 @@ function boardYmdFor_(rec) {
 function actionEborSignatureRequest_(req) {
   var c = committeeMe_(req.session);
   signatureTab_();
-  var rec = eborRecord_(req.recordId);
+  var rec = eborRecord_(req.recordId, !!req.replace);
   var by = c.me.initials || c.email, s = getSettings_();
   var added = withLock_(function () {
     var st = Signatures.state(Signatures.series(signatureRows_(), rec.recordId), Date.now());
@@ -215,7 +238,7 @@ function actionEborSignatureEdit_(req) {
 
 function actionEborPaperworkFinishPartial_(req) {
   var c = committeeMe_(req.session);
-  return finishSeries_(c, eborRecord_(req.recordId), !!req.confirm);
+  return finishSeries_(c, eborRecord_(req.recordId, !!req.replace), !!req.confirm);
 }
 
 /**
@@ -238,6 +261,7 @@ function finishSeries_(c, rec, confirmed) {
   if (warnings.length && !confirmed) return { needsConfirm: true, warnings: warnings };
   var by = c.me.initials || c.email, scout = String(rec.fields.scout_name || '');
   var boardYmd = boardYmdFor_(rec);
+  if (Signatures.isReplacement(st.requestId)) return finishReplacementSeries_(c, rec, rows, st, files, folder, boardYmd, warnings);
   var names = EagleDone.fileNames(scout, rec.fields.unit, boardYmd, Intake.namePart, Intake.unitPart);
   var filed = withLock_(function () {
     var out = {}, keep = [];
@@ -266,6 +290,27 @@ function finishSeries_(c, rec, confirmed) {
   catch (e) { console.error('finish partial move: ' + (e && e.stack || e)); moved = ' The row could not be moved (' + e.message + '): use Eagle earned… on the dashboard.'; }
   return { message: scout + ': signed paperwork filed.' + (queued ? ' The Council email is ready in the Outbox.' : '') + note + moved,
     outboxId: queued ? res.id : '' };
+}
+
+/**
+ * Finish for a replacement copy (resendActions.js): the Partial becomes the standard -Signed copy, the earlier one goes to
+ * Archive as -replaced-, the replacement email is drafted; the series is closed; the row does NOT move.
+ */
+function finishReplacementSeries_(c, rec, rows, st, files, folder, boardYmd, warnings) {
+  var by = c.me.initials || c.email;
+  var top = listFolder_(folder);
+  var verified = EborPaperwork.pickVerified(top.map(function (x) { return { id: x.id, name: x.name, mime: 'application/pdf', modified: x.file.getLastUpdated().getTime() }; }));
+  var r = fileReplacement_(c, { rec: rec, folder: folder, scout: String(rec.fields.scout_name || ''), unit: String(rec.fields.unit || ''),
+    fileId: files.application.id, boardYmd: boardYmd, why: Signatures.whyOf(rows),
+    signers: Signatures.summary(st) + (warnings.length ? ' (finished with: ' + warnings.join(' ') + ')' : ''), verifiedId: verified ? verified.id : '' });
+  withLock_(function () {
+    Signatures.series(signatureRows_(), rec.recordId).forEach(function (x) {
+      var upd = { 'Filed': new Date() };
+      if (x.status === Signatures.STATUS.pending) { upd['Status'] = Signatures.STATUS.cancelled; upd['Note'] = 'closed at Finish by ' + by; }
+      Tabs.update(Signatures.TAB, x.row, upd);
+    });
+  });
+  return r;
 }
 
 // ---------- signer ----------
@@ -308,7 +353,7 @@ function actionSignerDocs_(req) {
     name: me.rows[0].name, rep: me.rows.some(function (r) { return r.rep; }),
     slots: slots, labels: { application: EborPaperwork.signerSlots('application') },
     files: { application: { id: files.application.id, name: files.application.name, modified: files.application.modified } },
-    signedBy: signedBy, maxUploadMB: Number(getSettings_().maxUploadMB) || 20
+    signedBy: signedBy, maxUploadMB: Number(getSettings_().maxUploadMB) || 20, replace: Signatures.isReplacement(st.requestId)
   };
 }
 
@@ -440,6 +485,18 @@ function notifySignaturesDone_(rec, askedBy, complete, auto) {
     var link = String(s.webOrigin || '').replace(/\/+$/, '') + '/committee/ebor-paperwork';
     var scout = String(rec.fields.scout_name || '');
     var origin = String(s.webOrigin || '').replace(/\/+$/, '');
+    var replace = isReplacementSeries_(rec.recordId) || /replacement/i.test(String(auto && auto.message || ''));
+    if (replace) {
+      var rbody = auto && auto.outboxId
+        ? 'Every signature on the replacement copy of the Eagle Scout Rank Application for ' + scout + ' is in. It is filed (the earlier copy is in Archive), ' +
+          'and the replacement email to Council is waiting in the Outbox. Check it and Send: ' + origin + '/committee/outbox?id=' + encodeURIComponent(auto.outboxId)
+        : (complete ? 'Every signature on the replacement copy for ' + scout + ' is in.' : 'No signer is left to ask for the replacement copy for ' + scout + ', but some boxes are still empty.') +
+          '\n\nOpen the EBoR paperwork page (replacement mode), check the application and click Finish: ' + link + '?replace=1';
+      mailFromTemplate_('Signatures complete', { scout: scout, link: link + '?replace=1' }, { to: to, kind: 'private',
+        subject: 'Replacement Eagle application for ' + scout + ': ' + (auto && auto.outboxId ? 'signed; send it to Council' : complete ? 'all signatures are in' : 'nobody left to ask'),
+        body: rbody });
+      return;
+    }
     var body = auto && auto.outboxId
       ? 'Every signature on the Eagle Scout paperwork for ' + scout + ' is in. It is filed, the row is at Eagle Earned, and the email to Council ' +
         'is waiting in the Outbox. Check it and Send (the congratulations can go once it has): ' + origin + '/committee/outbox?id=' + encodeURIComponent(auto.outboxId)

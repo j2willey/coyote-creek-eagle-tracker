@@ -7,7 +7,7 @@
  *
  * Actions are added milestone by milestone (M2 identity, M3 intake, ...).
  */
-var API_VERSION = '0.105.1';
+var API_VERSION = '0.106.0';
 
 var ACTIONS_ = {
   ping: function (req) {
@@ -98,6 +98,8 @@ var ACTIONS_ = {
   eborSignatureRequest: function (req) { return actionEborSignatureRequest_(req); },
   eborSignatureEdit: function (req) { return actionEborSignatureEdit_(req); },
   eborPaperworkFinishPartial: function (req) { return actionEborPaperworkFinishPartial_(req); },
+  eborOutsideStart: function (req) { return actionEborOutsideStart_(req); },     // a box signed outside the app (resendActions.js)
+  eborOutsideFinish: function (req) { return actionEborOutsideFinish_(req); },
   signerChoices: function (req) { return actionSignerChoices_(req); },
   signerDocs: function (req) { return actionSignerDocs_(req); },
   signerFetch: function (req) { return actionSignerFetch_(req); },

@@ -170,3 +170,35 @@ describe('EborPaperwork: the Demo Scout', () => {
     expect(P.demoActivity('AB')).toBe('EBoR paperwork demo run by AB');
   });
 });
+
+describe('EborPaperwork: replacement copy (2026-12-20)', () => {
+  const f = (id, name, modified = 1) => ({ id, name, mime: 'application/pdf', modified });
+  it('lists Eagle Earned Scouts Council has not acknowledged, latest board first', () => {
+    const recs = [
+      { recordId: 'A', section: 'eagle_earned', name: 'Owen Patrick Fairbanks', unit: 'T999', boardYmd: '2026-12-01', received: '' },
+      { recordId: 'B', section: 'eagle_earned', name: 'Theodore Sample', unit: 'T999', boardYmd: '2026-12-10', received: '' },
+      { recordId: 'C', section: 'eagle_earned', name: 'Scout_3', unit: 'T999', boardYmd: '2026-12-15', received: '*' },
+      { recordId: 'D', section: 'ebor_booked', name: 'Scout_4', unit: 'T999', boardYmd: '2026-12-20', received: '' }];
+    expect(P.replaceChoices(recs).map(r => r.recordId)).toEqual(['B', 'A']);
+  });
+  it('finds the Verified Application at the top or in Archive, never a signed, partial or replaced copy', () => {
+    const top = [f('1', 'X-T999_EagleApplication-Signed.pdf', 9), f('2', 'X-T999_EagleApplication-Partial.pdf', 9), f('3', 'Verified scan.pdf', 2)];
+    const arch = [f('4', 'X-T999_EagleApplication-Verified.pdf', 1), f('5', 'X-T999_EagleApplication-Signed-replaced-20261221.pdf', 9)];
+    expect(P.verifiedAnywhere(top, arch).map(x => [x.id, x.place])).toEqual([['4', 'Archive'], ['3', 'folder']]);
+    expect(P.verifiedAnywhere([f('1', 'X-T999_EagleApplication-Signed.pdf')], [])).toEqual([]);
+  });
+  it('plans the filing: the earlier signed copy renamed into Archive, the Verified Application to Archive if at the top', () => {
+    const names = { application: 'X-T999_EagleApplication-Signed.pdf' };
+    expect(P.replacedName(names.application, '2026-12-21')).toBe('X-T999_EagleApplication-Signed-replaced-20261221.pdf');
+    const plan = P.replacePlan([{ id: 'old', name: 'X-T999_EagleApplication-Signed.pdf' }, { id: 'v', name: 'X-T999_EagleApplication-Verified.pdf' },
+      { id: 'new', name: 'tmp.pdf' }, { id: 'p', name: 'photo.jpg' }], 'new', names, '2026-12-21', 'v');
+    expect(plan).toEqual({ rename: [{ id: 'old', name: 'X-T999_EagleApplication-Signed-replaced-20261221.pdf' }], toArchive: ['old', 'v'] });
+    expect(P.replacePlan([], 'new', names, '2026-12-21', 'v')).toEqual({ rename: [], toArchive: [] });
+  });
+  it('logs the replacement and trims the Why', () => {
+    expect(P.cleanWhy('  faded\n scan  ')).toBe('faded scan');
+    expect(P.cleanWhy('x'.repeat(400))).toHaveLength(300);
+    expect(P.replaceLogLine('12/21', 'AB', '2026-12-10', 'Requirement 7: Pat Q', 'faded scan', 'N.pdf', ['N-replaced.pdf'], true))
+      .toBe('12/21 [AB] Replacement signed Eagle application (board 12/10/26). Requirement 7: Pat Q. Why: faded scan. Filed N.pdf; earlier signed copy to Archive as N-replaced.pdf; replacement email to Council drafted in the Outbox. The row stays at Eagle Earned.');
+  });
+});

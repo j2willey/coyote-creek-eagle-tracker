@@ -810,6 +810,39 @@ Actions: `eborPaperworkStart {partial: true}` + `eborPaperworkSavePartial`, `ebo
 `eborSignatureEdit`, `eborPaperworkFinishPartial`; signer: `signerChoices`, `signerDocs`, `signerFetch`, `signerStart`,
 `signerUpload`, `signerFinish`. `test/remoteSigning.test.js` runs the whole path against a fake Drive.
 
+**A box signed outside the app** (2026-12-20; any series): for a signer who can't use the email link, the panel has
+**Download the partly signed copy** (the member emails it from their own account; the signer signs it in a PDF app and
+emails it back) and **Check and save the signed copy…** (the box, the signer's name, DAC/Council rep or not, the PDF).
+The page refuses a PDF whose page count differs from the Partial and shows it before saving. The upload becomes the
+Partial (the old one to Archive), a Signed row is added with Note "signed outside the app; uploaded by <initials>", a
+pending request for only that box is cancelled, and when every box is signed Finish runs. Actions `eborOutsideStart`
+`{session, recordId, slot, name, rep}` → `eborPaperworkUpload` → `eborOutsideFinish {session, uploadToken}`.
+
+### Re-sign and resend a signed application (`resendActions.js`; Jim W., 2026-12-20)
+
+When the signed application sent to Council is hard to read (printed, signed on paper, rescanned) and Council has not
+acknowledged it. **Dev → Re-sign and resend a signed application** opens `/committee/ebor-paperwork?replace=1`
+(`initPaperwork({mode: 'replace'})`; the existing paperwork actions take `replace: true`). Step 2, after a trial: a row
+action on the dashboard's Eagles tab for the same Scouts (`ifCouncil`).
+
+- **Scouts:** Eagle Earned rows with SVMBC Received empty (`EborPaperwork.replaceChoices`), latest board first, and the
+  Demo Scout.
+- **Source:** only the original Verified Application, at the top of the folder or in its Archive (after an in-app signing
+  it is in Archive): `EborPaperwork.verifiedAnywhere` never offers a `-Signed`, `-Partial` or `-replaced-` copy, and "Choose
+  from computer" is hidden. `fetchScoutFile {inArchive: true}` reads the folder's own Archive. Optional **Why** (into the
+  email and the log).
+- **Signing:** both on one device (**Save**), or separately (**Save partial**: a series whose Request ID starts **`RR-`**,
+  `Signatures.isReplacement`; `/sign` accepts it for an Eagle Earned row and the request email asks for "a clean
+  replacement copy"; the Why is kept in the Note of the room's rows), or a box signed outside the app (above).
+- **Filing** (`fileReplacement_`, `EborPaperwork.replacePlan`): the new copy takes the standard `…_EagleApplication-Signed.pdf`;
+  the earlier one goes to Archive renamed **`…_EagleApplication-Signed-replaced-YYYYMMDD.pdf`**; the Verified Application to
+  Archive if it was at the top. Template **5.1.c Council: Eagle paperwork (replacement)** is drafted in the Outbox: To
+  `councilEaglesEmail`, **Cc the committee group only** (never the unit), no "Signed paperwork sent" update. When the last
+  box is signed by link or upload it is drafted automatically and the asker is told.
+- **The row does not move:** no Eagles to Date change, no EBoR date repaint; it stays on the "not yet acknowledged" list
+  until "Council received the paperwork". Notes / Life to Eagle Log line (`EborPaperwork.replaceLogLine`).
+- `test/resend.test.js` runs it against a fake Drive (one sitting, separately, uploaded, and an ordinary series untouched).
+
 ### Signing with a pen tablet or touchscreen (`web/js/pdfStrokes.js`, `pdfDraw.js`, `pdfSignPad.js`; Task 13)
 
 **✍ Sign with pen…** (in the Sign Workshop's signature section and on each signer slot of the EBoR paperwork page) opens a
