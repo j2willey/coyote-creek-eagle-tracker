@@ -133,7 +133,7 @@ var StageActions = (function () {
       noteLabel: 'Reasons (as the board agreed to state them)' },
     // New files looked at, nothing to change (only on rows with new files waiting)
     { key: 'checked', label: '✓ Checked: nothing to do', sections: PROPOSAL_STAGES, ifPending: true, past: 'New files checked (no change)' },
-    // Closed records (Jim W., 2026-11-10; lib/closing.js, closingActions.js): no email, folder stays put
+    // Closed records (Jim W., 2026-11-10; lib/closing.js, closingActions.js): no email; folder to Archive/Closed (2026-12-21)
     { key: 'close', label: 'Close record…', sections: EXCEPTIONS, closing: 'close', dateLabel: 'Date closed', past: 'Record closed' },
     { key: 'keep_open', label: 'Keep open (hide "Close?")', sections: CLOSE_REVIEW, closing: 'keep', ifSuggest: true, past: 'Kept open' },
     { key: 'reopen', label: 'Reopen…', sections: ['closed'], closing: 'reopen', past: 'Record reopened' },
@@ -192,7 +192,7 @@ var StageActions = (function () {
     if (a.toUnit) return 'Saving drafts the email to the Scout, parent and unit contacts in the Outbox, where you check it and send it.' +
       (a.onSent === 'emailedEbor' ? ' The "Emailed to set up EBoR" date is filled in when it is sent.' : '');
     if (a.email === 'note') return 'Saving drafts the email to the Scout and parent in the Outbox, with your note as the list of changes; check it and send it there.';
-    if (a.closing === 'close') return 'No email is sent (use Email… if the family should hear from you). The row moves to Closed and the folder stays where it is; Reopen puts it back.';
+    if (a.closing === 'close') return 'No email is sent (use Email… if the family should hear from you). The row moves to Closed and the Scout\'s folder to Archive/Closed in Drive; Reopen puts both back.';
     if (a.closing === 'keep') return 'No email is sent. The "Close?" suggestion is hidden for a while (Settings → closeSnoozeDays).';
     if (a.closing === 'flag') return 'No email is sent and the row stays where it is. An amber "Close?" tag with your initials shows on the row ' +
       '(hover: your reason) until someone clears it, or the record is closed. The reason goes into the Scout\'s log.';

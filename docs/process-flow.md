@@ -114,7 +114,7 @@ flowchart TD
 
 **Closed** (side section, last on the tab): a record that will not come back (withdrew, aged out with no extension,
 extension denied, moved out of district, duplicate or error). A member closes it from an Exceptions stage with a reason
-and a date; **Reopen** puts it back. No email, the folder stays put. Rows that look terminal (Proposal Not Approved or
+and a date; **Reopen** puts it back. No email; the folder moves to Archive/Closed (and back out on Reopen). Rows that look terminal (Proposal Not Approved or
 EBoR Paused at 18 or older, or idle for `closeReviewDays`) get a "Close?" tag and a digest line, and a member can mark
 any open row "Close?" with a reason; a person decides. Each
 January the previous years' Closed rows are archived (Closed Archive tab, folder to `Archive/Closed`).

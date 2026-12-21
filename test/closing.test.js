@@ -23,7 +23,7 @@ describe('Closed section (settings)', () => {
   });
   it('Setup can offer the section in the Action dropdown, and the folder does not move on close', () => {
     expect(SettingsModel.actionOptions(s)).toContain('Closed');
-    expect(EagleDone.placeFor('closed', '', s)).toBeNull();
+    expect(EagleDone.placeFor('closed', '', s)).toBe('Archive/Closed');   // at close (2026-12-21)
     expect(EagleDone.placeFor('proposal_not_approved', '', s)).toBe('Exceptions');
   });
 });
@@ -374,5 +374,23 @@ describe('Pending Close (2026-12-21)', () => {
     const row = t.groups.find(g => g.key === 'pending_close').rows[0];
     expect(row.pendingClose).toEqual({ why: 'aged out', date: '2026-12-21', by: 'JW', from: 'Proposal Approved' });
     expect(row.closeWhy).toBe('');
+  });
+});
+
+describe('Closed folders go to Archive/Closed at close (2026-12-21)', () => {
+  const s = { inProgressFolder: '202x', exceptionsFolder: 'Exceptions' };
+  it('Closed: Archive/Closed, or the closedFolder setting', () => {
+    expect(EagleDone.placeTarget('closed', '', s, 'Exceptions')).toBe('Archive/Closed');
+    expect(EagleDone.placeTarget('closed', '', { closedFolder: ' Old / Did Not Finish ' }, '202x')).toBe('Old/Did Not Finish');
+  });
+  it('Reopen: back out to the stage\'s folder', () => {
+    expect(EagleDone.placeTarget('proposal_approved', '', s, 'Archive/Closed')).toBe('202x');
+    expect(EagleDone.placeTarget('proposal_not_approved', '', s, 'Archive/Closed')).toBe('Exceptions');
+  });
+  it('stages that leave folders put still bring one out of the Closed archive (EBoR year, else 202x)', () => {
+    expect(EagleDone.placeTarget('ebor_paused', '2026-10-13', s, 'Archive/Closed')).toBe('2026');
+    expect(EagleDone.placeTarget('pending_close', '', s, 'Archive/Closed')).toBe('202x');
+    expect(EagleDone.placeTarget('pending_close', '', s, 'Exceptions')).toBeNull();
+    expect(EagleDone.placeTarget('ebor_paused', '2026-10-13', s, '2026')).toBeNull();
   });
 });

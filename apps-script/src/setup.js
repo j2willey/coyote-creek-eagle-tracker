@@ -148,6 +148,13 @@ function setupTabs_() {
   // Rows still marked "Close?" by hand (the retired Mark "Close?"…) move into Pending Close (2026-12-21). Every run: a no-op once done.
   try { var mp = migrateCloseFlags_(); if (mp) created.push('Pending Close: moved in ' + mp + ' row(s) marked "Close?"'); }
   catch (e) { created.push('Pending Close move skipped: ' + e.message); }
+  // Closed records' folders go to Archive/Closed (2026-12-21; records closed before that kept theirs in place).
+  try {
+    var cf = 0;
+    Records.all(['scout_name']).forEach(function (r) { if (r.section === Closing.SECTION && placeFolderQuietly_(r.recordId)) cf++; });
+    if (cf) created.push('Closed: moved ' + cf + ' folder(s) to ' + EagleDone.closedPath(getSettings_()) + '/');
+  }
+  catch (e) { created.push('Closed folders skipped: ' + e.message); }
   try { if (ensurePendingFormat_()) created.push('new-files colour (Action column)'); } catch (e) { created.push('New-files colour skipped: ' + e.message); }
   try { if (refreshActionDropdowns_()) created.push('Action dropdowns'); } catch (e) { created.push('Action dropdown skipped: ' + e.message); }
   try { protectHidden_(); } catch (e) { created.push('Protection skipped: ' + e.message); }
