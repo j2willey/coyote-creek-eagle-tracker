@@ -478,7 +478,10 @@
       const rows = [['Scout', x.booked ? (x.scoutName + (x.unit ? ' (' + x.unit + ')' : '')) : ''],
         ['Committee', x.booked && x.editable && x.end > Date.now() ? '' : x.reps.map(nameOf).join(', ')], ['Where', [x.location, x.address].filter(Boolean).join(', ')],
         ['Length', x.minutes + ' min'], ['If awarded, announce', x.eagleNumber || '']].filter(r => r[1]);
-      $('infoList').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+      // The Scout's Drive folder, right under the Scout (2026-12-21): no trip back to the dashboard.
+      if (x.folderUrl) rows.splice(1, 0, ['Folder', el('a', { href: x.folderUrl, target: '_blank', rel: 'noopener', textContent: '📁 Scout\'s folder in Drive ↗' })]);
+      $('infoList').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { textContent: k }),
+        typeof v === 'string' ? el('dd', { textContent: v }) : el('dd', {}, v)]));
       const manage = x.booked && x.editable && x.end > Date.now();
       shown = { ...x, board: (x.board || []).slice() };   // a copy: calendar event data is read-only
       $('bkReps').hidden = $('bkSave').hidden = $('bkCancel').hidden = $('bkMove').hidden = !manage;
