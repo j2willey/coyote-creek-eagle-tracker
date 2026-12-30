@@ -27,7 +27,7 @@ describe('StageActions', () => {
     expect(SA.forSection('review_to_book').map(a => a.key)).toEqual(['resend_review', 'book_review', 'checked', 'pend_close', 'unflag_close', 'followup']);
     expect(SA.forSection('proposal_revisions').map(a => a.key)).toEqual(['review_outcome', 'checked', 'pend_close', 'unflag_close', 'followup']);
     // after a new submission the committee picks Revisions Requested for Review or Proposal Received (2026-12-05); Closed records (2026-11-10)
-    expect(SA.forSection('proposal_not_approved').map(a => a.key)).toEqual(['denied_revisions', 'denied_restart', 'close', 'keep_open', 'pend_close', 'unflag_close', 'followup']);
+    expect(SA.forSection('proposal_not_approved').map(a => a.key)).toEqual(['denied_restart', 'denied_revisions', 'close', 'keep_open', 'pend_close', 'unflag_close', 'followup']);
     expect(SA.forSection('app_verified').map(a => a.key)).toEqual(['book_ebor', 'resend_ebor', 'checked', 'pend_close', 'unflag_close', 'followup']);
     expect(SA.forSection('ebor_booked').map(a => a.key)).toEqual(['eagle_earned', 'ebor_paused', 'eagle_not_awarded', 'checked', 'pend_close', 'unflag_close', 'followup']);
     expect(SA.forSection('ebor_paused').map(a => a.key)).toEqual(['book_ebor', 'paused_not_awarded', 'close', 'keep_open', 'pend_close', 'unflag_close', 'followup']);

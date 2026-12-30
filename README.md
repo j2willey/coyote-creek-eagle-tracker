@@ -1115,7 +1115,9 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   signature or its date, the beneficiary's "Yes". Yellow: the adults' contact details, a council other than SVMBC or a
   district other than Coyote Creek, a unit number unlike the form's, a broken email, a separate Signatures file, a scan,
   a flattened PDF (the 2026 signature boxes are still read), the 2023a workbook, no check data. Signatures count when
-  anything is drawn in the box (pen strokes, Fill & Sign ink, an image, a typed name, a digital signature's appearance).
+  anything is drawn in the box (pen strokes, Fill & Sign ink, an image, a typed name, a digital signature's appearance),
+  but not a frame or background that fills the box. Fields a PDF editor renamed when saving (DocHub gives some fields
+  number names and turns ’ into ?) are found by their place on the page (`web/js/workbookLayout2026.js`, 2026-12-29).
   A member's "Add files…" is not checked. Settings `submissionCheck` = FALSE turns the whole check off.
 - Folders keep only the latest file of each type at the top; older versions go to `Archive/`.
 - **Parent/guardian email (2026-11-08):** required on the first-time form and must differ from the Scout's own address
@@ -1127,8 +1129,9 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   receipt (`{description}` in 1.5.a). **Anything new on a Proposal Not Approved row** (a file or a changed detail, from the
   Scout's update, the first-time form or a member's Add files…) is a new submission. The row **stays in Proposal Not
   Approved** with new files waiting and a log line, and the committee picks the next step from the row's Action menu:
-  **Treat as revisions** (→ Revisions Requested for Review; the usual case, the same project reworked) or **New project:
-  start over** (→ Proposal Received, the full path again). Neither sends an email; the note goes into the log
+  **New project: start over** (→ Proposal Received, the full path again; the usual case) or **Treat as revisions**
+  (→ Revisions Requested for Review; the exception, when the committee invited changes to the same project; menu order
+  Jim W., 2026-12-29). Neither sends an email; the note goes into the log
   (Jim W., 2026-12-05, 0.103.0; `ScoutFiles.newAfterDenial`. From 2026-11-19, 0.85.0, the row went back to Proposal
   Received by itself; before that only a new project title did). Any other move out of the usual path: Scout detail →
   Info → **Advanced: move to another stage…** (reason required, logged, no emails).

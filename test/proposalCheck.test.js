@@ -5,7 +5,8 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
 import * as PDFLib from 'pdf-lib';
 import pdfjsLib from 'pdfjs-dist/legacy/build/pdf.js';
-import { boxHasMark, markBoxes, extractProposal, BOXES_2026 } from '../web/js/proposalCheck.js';
+import { boxHasMark, markBoxes, extractProposal, fieldName2026, BOXES_2026 } from '../web/js/proposalCheck.js';
+import { LAYOUT_2026 } from '../web/js/workbookLayout2026.js';
 import { loadPdfWithDecrypt } from '../web/js/pdfEngine.js';
 
 const require = createRequire(import.meta.url);
@@ -139,6 +140,7 @@ describe('boxHasMark / markBoxes', () => {
     expect(boxHasMark(box, [{ kind: 'path', box: [50, 50, 300, 300] }])).toBe(false);           // a shaded background
     expect(boxHasMark(box, [{ kind: 'path', box: [210, 105, 260, 125] }])).toBe(false);         // next box over
     expect(boxHasMark(box, [{ kind: 'path', box: [100, 128.5, 200, 140] }])).toBe(false);       // only touches the border
+    expect(boxHasMark(box, [{ kind: 'path', box: [100.6, 100.4, 199.3, 129.1] }])).toBe(false); // a frame just inside the edges (DocHub)
   });
   it('follows save/restore and transforms, and ignores clips', () => {
     const OPS = { save: 1, restore: 2, transform: 3, constructPath: 4, fill: 5, stroke: 6, clip: 7, endPath: 8, paintImageXObject: 9 };
@@ -179,6 +181,20 @@ async function filledWorkbook({ flatten = false, skip = '' } = {}) {
   return doc.save();
 }
 
+describe('fieldName2026: a renamed field is found by its place', () => {
+  it('keeps a name the workbook has, and maps a renamed field at a known spot', () => {
+    expect(fieldName2026(5, 'Birth Date', [1, 2, 3, 4])).toBe('Birth Date');
+    expect(fieldName2026(5, '328244695', [145.2, 420.1, 557.9, 430.3])).toBe('Name of Organization');
+    expect(fieldName2026(11, 'Scoutmaster?s Approval Signature', [98, 349.4, 207.6, 372])).toBe('Scoutmaster’s Approval Signature');
+    expect(fieldName2026(10, '328244706', [422, 469, 433, 480])).toBe('Need Fundraising App?');
+  });
+  it('leaves a name alone when nothing of ours is there (other page, other spot, no rect)', () => {
+    expect(fieldName2026(6, '328244695', [145, 420, 558, 430])).toBe('328244695');
+    expect(fieldName2026(5, 'Mystery', [10, 10, 50, 20])).toBe('Mystery');
+    expect(fieldName2026(5, 'Mystery', undefined)).toBe('Mystery');
+  });
+});
+
 describe.runIf(fs.existsSync(WB_2026))('extractProposal on the real blank 2026 workbook', () => {
   it('a blank workbook: 2026, fields present, nothing written, no signatures -> red', async () => {
     const x = await extractProposal(pdfjsLib, new Uint8Array(fs.readFileSync(WB_2026)));
@@ -208,6 +224,40 @@ describe.runIf(fs.existsSync(WB_2026))('extractProposal on the real blank 2026 w
     const x = await extractProposal(pdfjsLib, await filledWorkbook({ skip: 'Unit Committee Approval Signature' }));
     expect(x.signatures['Unit Committee Approval Signature'].marked).toBe(false);
     expect(ProposalCheck.evaluate(x).missing).toEqual(['Signature: Unit committee approval (page 11)']);
+  });
+
+  it('LAYOUT_2026 matches the blank workbook', async () => {
+    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(fs.readFileSync(WB_2026)), verbosity: 0 }).promise;
+    const rows = [];
+    for (let p = 1; p <= 11; p++) {
+      for (const a of await (await doc.getPage(p)).getAnnotations()) if (a.subtype === 'Widget' && a.fieldName) rows.push([p, String(a.fieldName), ...a.rect.map(Math.round)]);
+    }
+    expect(rows).toEqual(LAYOUT_2026);
+  });
+
+  it('fields renamed by a PDF editor (number names, "?" for ’) are still read: green (DocHub, 2026-12-29)', async () => {
+    const doc = await PDFLib.PDFDocument.load(await filledWorkbook(), { ignoreEncryption: true });
+    const rename = { 'Candidates Full Name': '328244693', 'Project Description': '328244696', 'Leadership': '328244697',
+      'Name of Organization': '328244695', 'Scoutmaster’s Name': 'Scoutmaster’s Name.Scoutmaster?s Name-',
+      'Total Hours Invested Eagle Scout candidate': '328244698', 'Need Fundraising App?': '328244706',
+      'Provided Copy of Info for Beneficiaries': '328244707', 'Scoutmaster’s Approval Signature': 'Scoutmaster?s Approval Signature' };
+    for (const [from, to] of Object.entries(rename)) doc.getForm().getField(from).acroField.dict.set(PDFLib.PDFName.of('T'), PDFLib.PDFHexString.fromText(to));
+    const x = await extractProposal(pdfjsLib, await doc.save());
+    expect(x.fields['Candidates Full Name']).toBe('Theodore Sample');
+    expect(x.fields['Need Fundraising App?']).toBe('Yes');
+    expect(x.signatures['Scoutmaster’s Approval Signature'].marked).toBe(true);
+    const r = ProposalCheck.evaluate(x, { unit: 'T999' });
+    expect([r.missing, r.check]).toEqual([[], []]);
+  });
+
+  it('an empty signature box with a frame drawn just inside it is not a signature (DocHub)', async () => {
+    const doc = await loadPdfWithDecrypt(PDFLib, new Uint8Array(fs.readFileSync(WB_2026)));
+    const page = doc.getPage(10);
+    for (const r of Object.values(BOXES_2026)) {
+      page.drawRectangle({ x: r[0] + 0.6, y: r[1] + 0.4, width: r[2] - r[0] - 1.3, height: r[3] - r[1] - 0.9, color: PDFLib.rgb(0.9, 0.95, 1) });
+    }
+    const x = await extractProposal(pdfjsLib, await doc.save());
+    for (const n of Object.keys(BOXES_2026)) expect(x.signatures[n].marked, n).toBe(false);
   });
 
   it('flattened: the fields are gone (yellow) but the signature boxes are still read', async () => {
