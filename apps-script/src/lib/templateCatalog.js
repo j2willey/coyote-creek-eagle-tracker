@@ -177,7 +177,9 @@ var TemplateCatalog = (function () {
       'Running late? {dayOfContact}', '',
       'Questions? Reply to this email.'], 'group', 'review'));
   // Unit, nudge and acknowledgement emails (2026-10-24): drafted into the Outbox (Mode: Review).
-  LIST.push(t('Unit Board Members missing', 'C', ['scout', 'unitName', 'when', 'where', 'pageLink'],
+  // {boardLink} = {pageLink} (the unit page), the name the Booked email uses for the same link (2026-12-30: a template
+  // Doc that used it was refused).
+  LIST.push(t('Unit Board Members missing', 'C', ['scout', 'unitName', 'when', 'where', 'pageLink', 'boardLink'],
     'Unit Board Members needed: Eagle Board of Review for {scout}, {when}', [
       'Hello,', '',
       'The Eagle Scout Board of Review for {scout} ({unitName}) is coming up:', '', '- When: {when}', '- Where: {where}', '',

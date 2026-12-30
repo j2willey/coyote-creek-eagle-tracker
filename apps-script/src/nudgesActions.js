@@ -87,7 +87,8 @@ function draftBoardMissing_(rec, row, start) {
   var u = Units.find(units_(), rec.fields.unit);
   if (!u || !u.contacts.length) return false;
   var scout = String(rec.fields.scout_name || '');
-  var vars = { scout: scout, unitName: EagleDone.unitName(rec.fields.unit), when: whenText_(start), where: Booking.place(row) || 'to be confirmed', pageLink: pageUrl_() };
+  var vars = { scout: scout, unitName: EagleDone.unitName(rec.fields.unit), when: whenText_(start), where: Booking.place(row) || 'to be confirmed', pageLink: pageUrl_(),
+    boardLink: pageUrl_() };
   var p = reviewBuiltIn_(TemplateCatalog.get('Unit Board Members missing'), vars);
   return mailFromTemplate_('Unit Board Members missing', vars, { to: u.contacts, cc: s.committeeGroupEmail, subject: p.subject, body: p.body,
     committee: true, outbox: true, by: 'Eagle Tracker', recordId: rec.recordId, scout: scout, eventAt: start });

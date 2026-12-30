@@ -67,6 +67,10 @@ describe('TemplateCatalog', () => {
     C.LIST.forEach(x => expect(C.tabTitle(x).length, C.tabTitle(x)).toBeLessThanOrEqual(50));
   });
 
+  it('Unit Board Members missing accepts {boardLink}, the Booked email\'s name for the unit page link (2026-12-30)', () => {
+    expect(C.get('Unit Board Members missing').vars).toContain('boardLink');
+  });
+
   it('sign-in and confirm emails are never copied to the group', () => {
     expect(C.get('Sign-in link').cc).toBe('none');
     expect(C.get('Confirm your submission').cc).toBe('none');
