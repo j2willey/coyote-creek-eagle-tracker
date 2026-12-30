@@ -1112,9 +1112,10 @@ Design note (kept outside the repo); list of every email: **Admin → Templates:
   **"Proposal incomplete"** email with the list waits **Pending in the Outbox**, created by "Submission check". Nothing is
   sent and the stage never changes by itself. Red: the Scout's details, unit, district, council, parent/guardian
   name/email/phone, a blank written section (pages 7–10, hours table, cost estimate, Fundraising Yes/No), a missing
-  signature or its date, the beneficiary's "Yes". Yellow: the adults' contact details, a council other than SVMBC or a
+  signature or its date, the beneficiary's "Yes", the old 2023a workbook (resubmit on the 2026 one: a Proposal not
+  approved by 12/31/2026 must move to it; 2026-12-29). Yellow: the adults' contact details, a council other than SVMBC or a
   district other than Coyote Creek, a unit number unlike the form's, a broken email, a separate Signatures file, a scan,
-  a flattened PDF (the 2026 signature boxes are still read), the 2023a workbook, no check data. Signatures count when
+  a flattened PDF (the 2026 signature boxes are still read), no check data. Signatures count when
   anything is drawn in the box (pen strokes, Fill & Sign ink, an image, a typed name, a digital signature's appearance),
   but not a frame or background that fills the box. Fields a PDF editor renamed when saving (DocHub gives some fields
   number names and turns ’ into ?) are found by their place on the page (`web/js/workbookLayout2026.js`, 2026-12-29).

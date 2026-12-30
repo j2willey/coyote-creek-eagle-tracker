@@ -98,13 +98,20 @@ describe('ProposalCheck.evaluate', () => {
     expect(ProposalCheck.evaluate(extract({ fields: { ...FULL, 'Name of Council': 'SVMBC #055' } })).flag).toBe('green');
   });
 
-  it('scans, flattened PDFs, the 2023a workbook and an unreadable upload are yellow (check by hand)', () => {
+  it('the old 2023a workbook is red: resubmit on the 2026 workbook (2026-12-29)', () => {
+    const r = ProposalCheck.evaluate(extract({ edition: '2023a' }));
+    expect(r.flag).toBe('red');
+    expect(r.missing).toEqual([expect.stringMatching(/^Old workbook \(2023a\): Proposals must now use the October 2026/)]);
+    expect(r.check).toEqual([]);
+    expect(ProposalCheck.emailNote(r)).toContain('copy your Proposal into the new workbook');
+  });
+
+  it('scans, flattened PDFs, an unreadable upload are yellow (check by hand)', () => {
     expect(ProposalCheck.evaluate(extract({ widgets: 0, textChars: 40, fields: {}, signatures: {} })).check[0]).toMatch(/^Scanned PDF/);
     const flat = ProposalCheck.evaluate(extract({ widgets: 0, fields: {}, signatures: { 'Beneficiary Approval Signature': { marked: false, page: 11, flattened: true } } }));
     expect(flat.flag).toBe('yellow');
     expect(flat.check).toEqual(['Flattened PDF (the form fields are gone, so their contents can\'t be read): check it by hand.',
       'No signature seen in the box for Beneficiary approval (page 11).']);
-    expect(ProposalCheck.evaluate(extract({ edition: '2023a' })).check[0]).toMatch(/^2023a workbook/);
     expect(ProposalCheck.evaluate(null).flag).toBe('yellow');
     expect(ProposalCheck.evaluate(ProposalCheck.parse('{nope')).check[0]).toMatch(/unreadable check data/);
     expect(ProposalCheck.evaluate({ v: 1, error: 'timed out' }).check[0]).toMatch(/timed out/);

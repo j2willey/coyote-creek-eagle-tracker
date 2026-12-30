@@ -10,10 +10,10 @@
  *
  *   evaluate(extract, ctx) -> { flag, missing[], check[], info[], scoutItems[] }
  *     flag     'green'  Ready: everything the checklist requires is there
- *              'yellow' Check: a person must look (scan or flattened PDF, 2023a workbook, a signature that may be on a
+ *              'yellow' Check: a person must look (scan or flattened PDF, a signature that may be on a
  *                       separate page, contact details for the adults, a council or unit that doesn't match)
  *              'red'    Missing: something required is blank (Scout's details, unit, a written section, a signature
- *                       or its date, the beneficiary's "Yes")
+ *                       or its date, the beneficiary's "Yes"), or the Proposal is on the old 2023a workbook
  *     missing  required items that are blank (red)
  *     check    items for a person to look at (yellow)
  *     info     notes for the committee only (fundraising application, how it was read)
@@ -21,7 +21,8 @@
  *   label(flag), cellText(result), logText(result), emailNote(result)
  *
  * Field names are the 2026 workbook's own (Eagle Scout Leadership Service Project Workbook, No. 512-927, October
- * 2026). The 2023a workbook gets 'yellow' (check by hand): it can be used only for Proposals approved before 1/1/2027.
+ * 2026). The 2023a workbook is red, with a line asking the Scout to resubmit on the 2026 one: a Proposal not approved by
+ * 12/31/2026 must move to the new workbook (Jim W., 2026-12-29; until then it was yellow, check by hand).
  */
 var ProposalCheck = (function () {
   function str(v) { return v == null ? '' : String(v).trim(); }
@@ -127,7 +128,8 @@ var ProposalCheck = (function () {
     var widgets = Number(x.widgets) || 0, text = Number(x.textChars) || 0;
 
     if (x.edition === '2023a') {
-      check.push('2023a workbook: not checked automatically. It may be used only if the Proposal is approved before 1/1/2027; check it by hand.');
+      var old = 'Old workbook (2023a): Proposals must now use the October 2026 Eagle Scout Leadership Service Project Workbook (No. 512-927). Please copy your Proposal into the new workbook and send it again.';
+      missing.push(old); scoutItems.push(old);
       return done();
     }
     if (!widgets) {
