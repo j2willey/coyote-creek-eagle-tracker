@@ -22,9 +22,10 @@
  *                                    Settings → congratsDays, default 30: older Eagles keep an empty Action column)
  *   (EBoR paperwork page Finish also moves EBoR Booked / Paused -> Eagle Earned, 2026-11-17: signing in the room is the
  *    "Eagle earned" moment; the congratulations is its own step, often from a phone at the event)
- *   Proposal Not Approved            (after a new submission, Jim W., 2026-12-05) Treat as revisions -> Revisions Requested
- *                                    for Review (same project, reworked: the usual case) | New project: start over ->
- *                                    Proposal Received (the full path again). No email; the note goes into the log.
+ *   Proposal Not Approved            (after a new submission, Jim W., 2026-12-05) New project: start over -> Proposal
+ *                                    Received (the full path again: the usual case, Jim W., 2026-12-29) | Treat as revisions
+ *                                    -> Revisions Requested for Review (the exception: the committee invited changes to the
+ *                                    same project). No email; the note goes into the log.
  *   EBoR Paused                      Book an EBoR again (schedule page) | Eagle not awarded without reconvening (note email)
  *   any proposal/EBoR stage          ✓ Checked: nothing to do (only when new files are waiting)
  *   every stage but Eagle Earned     Schedule a follow-up / consult… (opens the schedule page's new-session dialog, create-and-book
@@ -88,14 +89,15 @@ var StageActions = (function () {
     // Before the in-person review: the project can't be approved
     { key: 'not_approved', label: 'Not approved…', sections: PRE_INTAKE.concat(AFTER_CALL), to: 'proposal_not_approved',
       template: 'Proposal not approved', email: 'note', past: 'Proposal not approved' },
-    // Out of Proposal Not Approved (Jim W., 2026-12-05): the committee picks. A new submission no longer moves the row by
-    // itself (lib/scoutFiles.js newAfterDenial). Anything else out of the usual path: Scout detail → Advanced move.
-    { key: 'denied_revisions', label: 'Treat as revisions (Revisions Requested for Review)…', sections: ['proposal_not_approved'],
-      to: 'intake_revisions', past: 'After Proposal Not Approved: treated as revisions of the same project',
-      noteLabel: 'What still needs work? (goes into the Scout\'s log; no email)' },
+    // Out of Proposal Not Approved (Jim W., 2026-12-05): the committee picks, the usual case first (2026-12-29). A new
+    // submission no longer moves the row by itself (lib/scoutFiles.js newAfterDenial). Anything else out of the usual
+    // path: Scout detail → Advanced move.
     { key: 'denied_restart', label: 'New project: start over at Proposal Received…', sections: ['proposal_not_approved'],
       to: 'proposal_received', past: 'After Proposal Not Approved: new project, review starts over',
       noteLabel: 'What is the new project? (goes into the Scout\'s log; no email)' },
+    { key: 'denied_revisions', label: 'Treat as revisions (Revisions Requested for Review)…', sections: ['proposal_not_approved'],
+      to: 'intake_revisions', past: 'After Proposal Not Approved: treated as revisions of the same project',
+      noteLabel: 'What still needs work? (goes into the Scout\'s log; no email)' },
     // Eagle application
     { key: 'app_submitted', label: 'Application submitted…', sections: ['proposal_approved'], to: 'app_submitted',
       dateRole: 'submitted', dateLabel: 'Date the application was submitted', past: 'Eagle application submitted',

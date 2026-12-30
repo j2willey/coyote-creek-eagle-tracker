@@ -94,7 +94,7 @@ describe('ScoutFiles.newAfterDenial (anything new on a Proposal Not Approved row
   it('log line', () => {
     expect(ScoutFiles.newAfterDenialLine('12/5'))
       .toBe('12/5 [tool] New submission after Proposal Not Approved: waiting for the committee to pick the next step ' +
-        '(Revisions Requested for Review, or Proposal Received for a new project)');
+        '(Proposal Received for a new project, or Revisions Requested for Review if the committee invited changes)');
   });
 });
 

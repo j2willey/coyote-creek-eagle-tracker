@@ -72,8 +72,9 @@ var ScoutFiles = (function () {
   /**
    * Anything new on a Proposal Not Approved row (a file or a changed detail, from the Scout, the first-time form or a
    * member's "Add files…") is a new submission. The row STAYS in Proposal Not Approved with new files waiting, and the
-   * committee picks where it goes from the row's Action menu (lib/stageActions.js): Revisions Requested for Review (the
-   * usual case: the same project, reworked) or Proposal Received (a genuinely new project; the full path again).
+   * committee picks where it goes from the row's Action menu (lib/stageActions.js): Proposal Received (the usual case: a
+   * new project, the full path again) or Revisions Requested for Review (the exception: the committee invited changes to
+   * the same project; Jim W., 2026-12-29).
    * Jim W., 2026-12-05; from 2026-11-19 the row went back to Proposal Received by itself ("review starts over"), which
    * sent reworked projects back to the start meant for brand-new proposals.
    */
@@ -84,7 +85,7 @@ var ScoutFiles = (function () {
   /** "12/5 [tool] New submission after Proposal Not Approved: waiting for the committee to pick the next step" */
   function newAfterDenialLine(shortDate) {
     return shortDate + ' [tool] New submission after Proposal Not Approved: waiting for the committee to pick the next step ' +
-      '(Revisions Requested for Review, or Proposal Received for a new project)';
+      '(Proposal Received for a new project, or Revisions Requested for Review if the committee invited changes)';
   }
 
   function describeChanges(changes) {

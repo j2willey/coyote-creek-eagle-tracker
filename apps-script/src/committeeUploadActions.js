@@ -52,7 +52,7 @@ function actionCommitteeUploadFinish_(req) {
   var afterDenial = noteNewAfterDenial_(rec, [], res.names);    // Proposal Not Approved: the committee picks the next step (2026-12-05)
   CacheService.getScriptCache().remove('cu:' + req.uploadToken);
   return { message: 'Filed in ' + rec.fields.scout_name + '\'s folder: ' + res.names.join(', ') + '. ' +
-      (afterDenial ? 'It is in Proposal Not Approved: pick the next step from the row\'s Action menu (Revisions Requested for Review, or Proposal Received for a new project).'
+      (afterDenial ? 'It is in Proposal Not Approved: pick the next step from the row\'s Action menu (Proposal Received for a new project, or Revisions Requested for Review if the committee invited changes).'
                  : 'The row shows New files until someone acts on it.'),
     files: res.names };
 }

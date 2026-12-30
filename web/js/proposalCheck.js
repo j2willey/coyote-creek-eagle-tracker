@@ -13,7 +13,8 @@
  *   pages         page count
  *   widgets       form fields seen on the Proposal pages (0 = flattened or scanned)
  *   textChars     characters of real text on the Proposal pages (≈0 = a scan: page images only)
- *   fields        { field name: value } for the non-empty fields on the Proposal pages (up to the approval page)
+ *   fields        { field name: value } for the non-empty fields on the Proposal pages (up to the approval page), under
+ *                 the 2026 workbook's own names even when an editor renamed them (fieldName2026)
  *   signatures    { signature field name: { marked, page } }: is there ink, a typed name, an image or a digital
  *                 signature inside the box? (pen strokes, Fill & Sign, a pasted image and a typed name all count)
  *
@@ -21,6 +22,7 @@
  * 2026 workbook when it is present locally (workbooks/, gitignored).
  */
 import { analyzeWorkbookPages } from './pdfPlan.js';
+import { LAYOUT_2026 } from './workbookLayout2026.js';
 
 /** @typedef {[number, number, number, number]} Box  x1, y1, x2, y2 in PDF user space */
 /**
@@ -36,7 +38,7 @@ import { analyzeWorkbookPages } from './pdfPlan.js';
  * @property {string} [error]
  */
 
-export const EXTRACT_VERSION = 1;
+export const EXTRACT_VERSION = 2;   // 2 (2026-12-29): renamed fields found by their place (fieldName2026)
 /** Pages read at most: the Proposal is the first 11 pages of the 2026 workbook, 15 of the 2023a one. */
 const MAX_PAGES = 16;
 /** A field value longer than this is cut: enough to tell "something written" from a stray character. */
@@ -51,6 +53,22 @@ export const BOXES_2026 = {
   'Unit Committee Approval Signature': [346, 349, 461, 372],
   'Beneficiary Approval Signature': [98, 130, 208, 152]
 };
+
+const NAMES_2026 = new Set(LAYOUT_2026.map(r => r[1]));
+/**
+ * The 2026 workbook's own name for a form field. A PDF editor may have renamed it when saving (DocHub: number names,
+ * "?" for ’; Jim W., 2026-12-29), but it is still in the same place: a name the blank workbook doesn't have is looked
+ * up by page and position (within 2 points). Anything else keeps its name.
+ * @param {number} pageNumber 1-based
+ * @param {string} name
+ * @param {number[]} rect
+ */
+export function fieldName2026(pageNumber, name, rect) {
+  if (NAMES_2026.has(name) || !Array.isArray(rect) || rect.length !== 4) return name;
+  const box = normBox(rect);
+  const hit = LAYOUT_2026.find(r => r[0] === pageNumber && [r[2], r[3], r[4], r[5]].every((v, k) => Math.abs(v - box[k]) <= 2));
+  return hit ? hit[1] : name;
+}
 
 /** 2×3 matrix product, PDF order (m applied after n). */
 export function mul(m, n) {
@@ -83,7 +101,9 @@ export function boxHasMark(box, marks) {
     }
     const w = m[2] - m[0], h = m[3] - m[1];
     if (w < 1.2 || h < 1.2) return false;                                          // a ruling line
-    if (m[0] <= box[0] && m[1] <= box[1] && m[2] >= box[2] && m[3] >= box[3]) return false;   // a background
+    // A background or frame: covers the box to within 2 points (DocHub draws one in every empty signature box, just
+    // inside its edges; Jim W., 2026-12-29).
+    if (m[0] <= box[0] + 2 && m[1] <= box[1] + 2 && m[2] >= box[2] - 2 && m[3] >= box[3] - 2) return false;
     return true;
   });
 }
@@ -179,8 +199,8 @@ export async function extractProposal(pdfjsLib, bytes) {
       for (const a of annots) {
         if (a.subtype !== 'Widget' || !a.fieldName) continue;
         out.widgets++;
-        const name = String(a.fieldName);
-        if (a.fieldType === 'Sig') { sigs.push(a); continue; }
+        const name = out.edition === '2026' ? fieldName2026(i + 1, String(a.fieldName), a.rect) : String(a.fieldName);
+        if (a.fieldType === 'Sig') { sigs.push({ fieldName: name, rect: a.rect }); continue; }
         let v = '';
         if (a.fieldType === 'Btn') {
           if (a.checkBox || a.radioButton) {
